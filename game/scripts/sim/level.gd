@@ -445,6 +445,24 @@ func _moment_hints() -> void:
 	if hs.has("gap") and enemies.any(func(e): return not e["gone"] and not e["f"].defeated() \
 			and at_gap(e["f"]) and absf(e["f"].x - hero.x) < 400.0):
 		_show_hint(hs["gap"])  # a goon first stands at the balcony's railing gap, the hero near (level 4)
+	if hs.has("crackle"):  # level 7: the first time he stands at a strip's edge while it crackles
+		var strips: Array = plan["floors"][on].get("live", [])
+		for i in strips.size():
+			if strip_phase(i) == "crackle" and hero.on_ground() and not _on_strip(hero, strips[i]) \
+					and hero.x > strips[i][0] - 120.0 and hero.x < strips[i][1] + 120.0:
+				_show_hint(hs["crackle"])
+	if hs.has("enforcer_parry"):  # level 7: an Enforcer first parries his punches
+		for ev in events:
+			if ev.get("attacker") == hero and ev.get("result", "") == "parried" \
+					and enemies.any(func(e): return e["f"] == ev.get("target") and e["kind"] == "enforcer"):
+				_show_hint(hs["enforcer_parry"])
+	if hs.has("rail_gap") and plan["floors"][on].get("tanks_soak", false) and hero.on_ground() \
+			and world.objects.any(func(o): return o["kind"] == "tank" and absf((o["x0"] + o["x1"]) * 0.5 - hero.x) < TANK_REACH):
+		_show_hint(hs["rail_gap"])  # level 7: the first time he stands by a rail gap over a tank
+	if hs.has("static_block") and events.any(func(ev): return ev.get("target") == hero and ev.get("kind", "") == "shock"):
+		_show_hint(hs["static_block"])  # level 7's boss: a block first gets him shocked
+	if hs.has("slam") and enemies.any(func(e): return not e["gone"] and e["kind"] == "static" and e.has("slam_at")):
+		_show_hint(hs["slam"])  # Mr. Static's first floor slam, at its warning
 	if hs.has("too_slow"):
 		for ev in events:
 			if ev.get("attacker") == hero and ev.get("result", "") == "dodged" and hero.weapon != "" \
@@ -1361,6 +1379,11 @@ func _vending() -> void:
 		if o["kind"] != "vending" or o["broken"] or o.get("hits", 0) == o.get("hits_read", 0):
 			continue
 		o["hits_read"] = o["hits"]
+		if o.get("name", "") == "snack machine":  # level 7's: punch it (any blow of his) and out drops a chocolate bar, once
+			if o.get("hit_team", -1) == hero.team and not o.get("emptied", false):
+				o["emptied"] = true
+				world.drop("chocolates", (o["x0"] + o["x1"]) * 0.5, clampf(o["z1"] + 30.0, 0.0, tune["street_depth"]))
+			continue
 		if o.get("hit_team", -1) != hero.team or not (o.get("hit_move", "") in KICKS or o.get("hit_kick", false)):
 			continue
 		o["kicks"] = o.get("kicks", 0) + 1

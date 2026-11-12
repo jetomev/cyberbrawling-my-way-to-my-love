@@ -1,16 +1,36 @@
 {
   "name": "Level 7 · The Power Plant",
-  "about": "DRAFT from Merry's levels 2-10 page (art-in 2026-11-04-levels-2-10-v3) and Pippin's roster v3, built so nothing waits; reworked when the team's settled page for this level lands. Floors in walking order: the turbine hall (floor 1, a live strip, up the ladder), the catwalk (floor 2, the Enforcer alone), the top catwalks over the water tanks (floor 3, a push kick by a tank and a goon's out), the control room, back down to the plant floor (floor 1, a live strip in the middle), Mr. Static's tank room (dry edges). NOT BUILT YET: passing behind the wall pipes, the warning stripes drawn before a strip goes live, Mr. Static down after two tank shorts (here: dizzy, and hurt). Balance ruling 2026-11-04: Dancers and the live floor never share a screen (F0's strip moved to screen 3; the plant floor's two Dancers became Mechanics), a Dancer on a strip gets zapped, food at the end of F0 s1. Second ruling: one Dancer fewer on F0 s2, food at the foot of the catwalk ladder, a dry path along the live strip (the back of the street). Third ruling (2026-11-04): all three of the second ruling's changes stay; a soda where the top catwalks start; a dry path along the plant floor's live strip; one Mechanic fewer on the plant floor (three, not four). Fourth ruling (2026-11-04): the top catwalks' first screen without its Dancer; a soda at the foot of the catwalk before the Enforcer (he stays as he is).",
-  "draft": true,
+  "about": "SETTLED (art-in 2026-11-11-level7-powerplant-agreed: Merry's page, agreed by Pippin and Boromir, the checkers' ruling on the Enforcer's parry). Three floors of catwalks in a power plant, in walking order: the turbine hall (floor 1: screen 1, two Mechanics and their toolbox, a Dancer once one is down, the coffee; screen 2, the live strip back to front, a Mechanic throwing across it, a Dancer who skates only while it's quiet, the snack machine's chocolate bar, the sign), the ladder up (screen 3, middle) to the floor 2 catwalk (the first Enforcer, alone; the apple at the far end), up to the floor 3 top catwalks (screen 4: two open tanks, three Mechanics; a splashed goon climbs back out at the far end soaked, at half health, and waits; a second splash puts him out; no ladder down) and the control room (screen 5: nobody; the sandwich and its note, the matchbook), down two floors (screen 6: wave A, a Bruiser with his pipe and two Mechanics; then wave B, the second Enforcer and a Dancer; the first-aid locker opens once wave A is down; the live strip; the torn photo), then Mr. Static's tank room (dry edges, the canteen). 14 enemies. Live strips: live one second in four, crackling half a second first; 2 health and a hop back for the hero, never his last point; goons stunned, and they wait while it crackles; never live under a climbing hero's ladder. Hints word for word at their moments. NOT BUILT YET: the catwalks' two lanes (back and front only), Mr. Static's grumble about the sandwich (Boromir's line, when it lands), the turbines, steam and the window (art).",
   "floors": [
     {
       "name": "The Power Plant: the turbine hall",
-      "length": 5760,
+      "length": 5000,
       "obstacles": [
         [
+          "toolbox",
+          200,
+          260,
+          130,
+          154,
+          40,
+          false,
+          2
+        ],
+        [
+          "vending",
+          2100,
+          2180,
+          0,
+          30,
+          150,
+          false,
+          99,
+          "snack machine"
+        ],
+        [
           "wall",
-          5740,
-          5780,
+          4980,
+          5020,
           0,
           160,
           500,
@@ -20,14 +40,24 @@
       ],
       "items": [
         [
-          "food",
-          1800,
-          30
-        ],
+          "coffee",
+          1650,
+          20
+        ]
+      ],
+      "signs": [
         [
-          "food",
-          5400,
-          30
+          2880,
+          330,
+          "PLEASE DO NOT LICK THE MACHINERY"
+        ]
+      ],
+      "live": [
+        [
+          2680,
+          3080,
+          60,
+          180
         ]
       ],
       "waves": [
@@ -47,36 +77,26 @@
             {
               "kind": "neon_dancer",
               "from": "right",
-              "z": 80
+              "z": 80,
+              "after_down": 1
             }
           ]
         },
         {
-          "at": 2900,
+          "at": 2580,
           "enemies": [
+            {
+              "kind": "wrench_mechanic",
+              "dx": 800,
+              "z": 80
+            },
             {
               "kind": "neon_dancer",
               "from": "right",
               "z": 110
-            },
-            {
-              "kind": "wrench_mechanic",
-              "from": "right",
-              "z": 80
             }
-          ],
-          "hint": "A live floor ahead: time your crossing, lure them onto it."
+          ]
         }
-      ],
-      "live": [
-        [
-          4200,
-          4800,
-          60,
-          180,
-          40,
-          160
-        ]
       ]
     },
     {
@@ -85,33 +105,32 @@
       "obstacles": [],
       "items": [
         [
-          "soda",
-          380,
+          "apple",
+          1750,
           40
         ]
       ],
       "waves": [
         {
-          "at": 900,
+          "at": 400,
           "enemies": [
             {
               "kind": "enforcer",
-              "dx": 300,
+              "dx": 250,
               "z": 80
             }
-          ],
-          "hint": "The Enforcer parries P P P: mix it up; perfect-block his cut and the sword is yours."
+          ]
         }
       ]
     },
     {
       "name": "The Power Plant: the top catwalks",
-      "length": 5760,
+      "length": 3840,
       "obstacles": [
         [
           "tank",
-          1500,
-          1600,
+          590,
+          690,
           0,
           40,
           160,
@@ -120,8 +139,8 @@
         ],
         [
           "tank",
-          2700,
-          2800,
+          1230,
+          1330,
           0,
           40,
           160,
@@ -131,24 +150,28 @@
       ],
       "items": [
         [
-          "soda",
-          400,
-          40
-        ],
-        [
           "sandwich",
-          4800,
+          2880,
           20
         ],
         [
           "matchbook",
-          5000,
-          40
+          2200,
+          20
         ]
       ],
+      "signs": [
+        [
+          2880,
+          140,
+          "THIS IS MY SANDWICH. — S."
+        ]
+      ],
+      "tanks_soak": true,
+      "soak_x": 1800,
       "waves": [
         {
-          "at": 1800,
+          "at": 960,
           "enemies": [
             {
               "kind": "wrench_mechanic",
@@ -165,12 +188,9 @@
               "from": "left",
               "z": 80
             }
-          ],
-          "hint": "Push kick (P P K) a goon by a tank: he's in, and out."
+          ]
         }
-      ],
-      "tanks_soak": true,
-      "soak_x": 3700
+      ]
     },
     {
       "name": "The Power Plant: the plant floor",
@@ -185,23 +205,38 @@
           140,
           false,
           2,
-          "",
+          "first-aid locker",
           "first_aid"
         ]
       ],
       "items": [
         [
           "photo",
-          1100,
+          1700,
           10
+        ]
+      ],
+      "live": [
+        [
+          760,
+          1160,
+          60,
+          180
+        ]
+      ],
+      "opens": [
+        [
+          0,
+          "first-aid locker"
         ]
       ],
       "waves": [
         {
-          "at": 900,
+          "at": 960,
           "enemies": [
             {
-              "kind": "enforcer",
+              "kind": "bruiser",
+              "weapon": "pipe",
               "from": "right",
               "z": 80
             },
@@ -212,34 +247,26 @@
             },
             {
               "kind": "wrench_mechanic",
-              "from": "door",
-              "dx": 200,
-              "after_down": 2
-            },
-            {
-              "kind": "wrench_mechanic",
-              "from": "door",
-              "dx": -200,
-              "after_down": 2
-            },
+              "from": "left",
+              "z": 110
+            }
+          ]
+        },
+        {
+          "at": 960,
+          "enemies": [
             {
               "kind": "enforcer",
               "from": "right",
-              "z": 80,
-              "after_down": 2
+              "z": 80
+            },
+            {
+              "kind": "neon_dancer",
+              "from": "right",
+              "z": 110
             }
           ]
         }
-      ],
-      "live": [
-        [
-          800,
-          1100,
-          60,
-          180,
-          40,
-          160
-        ]
       ]
     },
     {
@@ -259,7 +286,7 @@
       ],
       "items": [
         [
-          "soda",
+          "water",
           200,
           140
         ]
@@ -280,30 +307,30 @@
   "links": [
     {
       "from": 0,
-      "x": 5500,
+      "x": 4800,
       "to": 1,
-      "to_x": 300,
+      "to_x": 200,
       "kind": "ladder"
     },
     {
       "from": 1,
-      "x": 1700,
+      "x": 1800,
       "to": 2,
-      "to_x": 300,
+      "to_x": 200,
       "kind": "ladder",
       "requires_clear": true
     },
     {
       "from": 2,
-      "x": 5600,
+      "x": 3700,
       "to": 3,
-      "to_x": 300,
+      "to_x": 200,
       "kind": "ladder",
       "requires_clear": true
     },
     {
       "from": 3,
-      "x": 1800,
+      "x": 1850,
       "to": 4,
       "to_x": 300,
       "auto": true
@@ -315,5 +342,13 @@
     "x": 1200,
     "kind": "static"
   },
-  "after_chrome": true
+  "after_chrome": true,
+  "hints": {
+    "crackle": "Crackle means live. Cross when it's quiet.",
+    "enforcer_parry": "He parries punches. Kick his lunge!",
+    "rail_gap": "Push kick them through the gap!",
+    "too_slow": "Too slow for her! Drop it and punch.",
+    "static_block": "Don't block him. Kick his baton!",
+    "slam": "Jump, or find dry ground!"
+  }
 }

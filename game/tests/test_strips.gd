@@ -108,3 +108,40 @@ func test_never_live_under_a_climbing_heros_ladder() -> void:
 	eq(l.strip_phase(0), "quiet", "the beat he climbed in stays quiet")
 	l.tick = 430
 	eq(l.strip_phase(0), "live", "the next beat is a normal one")
+
+
+func test_level_seven_is_laid_out_as_its_page() -> void:
+	var d: Dictionary = Level.load_data("res://levels/level7.json")
+	var count := 0
+	var kinds := {}
+	for f in d["floors"]:
+		for w in f.get("waves", []):
+			for e in w["enemies"]:
+				count += 1
+				kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
+	eq(count, 14, "14 enemies (3 + 2 + 1 + 3 + 0 + 5)")
+	eq(kinds, {"wrench_mechanic": 8, "neon_dancer": 3, "enforcer": 2, "bruiser": 1}, "8 Mechanics, 3 Dancers, 2 Enforcers, 1 Bruiser")
+	var food := []
+	for f in d["floors"]:
+		for it in f.get("items", []):
+			if it[0] in ["coffee", "apple", "sandwich"]:
+				food.append(it[0])
+	eq(food, ["coffee", "apple", "sandwich"], "food laid down: the coffee, the apple, the sandwich (the bar comes from the machine)")
+	var op: Array = d["floors"][3].get("opens", [[-1, ""]])[0]
+	check(int(op[0]) == 0 and op[1] == "first-aid locker", "the first-aid locker opens once wave A is down")
+	eq(d["hints"]["crackle"], "Crackle means live. Cross when it's quiet.", "the strip's hint, word for word")
+
+
+func test_the_snack_machine_gives_one_chocolate_bar_for_a_punch() -> void:
+	var l = Level.new(Level.load_data("res://levels/level7.json"), {}, 1)
+	var m = l.world.objects.filter(func(o): return o.get("name", "") == "snack machine")[0]
+	var before: int = l.world.items.filter(func(it): return it["kind"] == "chocolates").size()
+	m["hits"] = 1
+	m["hit_team"] = l.hero.team
+	m["hit_move"] = "punch"
+	l._vending()
+	eq(l.world.items.filter(func(it): return it["kind"] == "chocolates").size(), before + 1, "a punch: a chocolate bar")
+	m["hits"] = 2
+	l._vending()
+	eq(l.world.items.filter(func(it): return it["kind"] == "chocolates").size(), before + 1, "only the one")
+	check(not m["broken"], "and it never tips over (that's level 5's)")
