@@ -474,6 +474,16 @@ func _moment_hints() -> void:
 		_show_hint(hs["feint"])  # level 9: a Dancer's first feint
 	if hs.has("fast_grab") and hero.state == "held" and not hug.is_empty() and hug["by"].get("hard", false):
 		_show_hint(hs["fast_grab"])  # level 9: the first fast grab
+	if hs.has("coat"):  # level 10, round 1: the first blow that bounces off the Godfather's coat
+		for ev in events:
+			if ev.get("attacker") == hero and ev.get("result", "") == "bounced":
+				_show_hint(hs["coat"])
+	for g in enemies.filter(func(x): return x["kind"] == "godfather" and not x["f"].defeated()):
+		if hs.has("gf_kick") and g.get("round", 1) == 2 and g["f"].attack_phase() == "startup" and g["f"].state in KICKS:
+			_show_hint(hs["gf_kick"])  # round 2: his first kick
+		if hs.has("gf_read") and g.get("round", 1) == 3 and events.any(func(ev): return ev.get("attacker") == hero \
+				and ev.get("target") == g["f"] and ev.get("result", "") == "parried"):
+			_show_hint(hs["gf_read"])  # round 3: the first combo he blocks
 	if hs.has("grab_block"):  # level 8's gallery: a Mauler's grab goes through the hero's guard
 		for ev in events:
 			if ev.get("target") == hero and ev.get("result", "") == "grabbed" and hero_was_blocking:
@@ -813,6 +823,8 @@ func _roster_tricks() -> void:
 			if e.has("first_calls") and not e.get("whistled_once", false):
 				sides = sides.slice(sides.size() - int(e["first_calls"]))  # his first whistle brings fewer (a layout's choice)
 			e["whistled_once"] = true
+			if plan.get("hints", {}).has("whistle"):
+				_show_hint(plan["hints"]["whistle"])  # level 10: "Him first!" as he first whistles
 			for i in sides.size():
 				var side: String = sides[i]
 				if side == "left" and not e.has("calls_x") and floorf(maxf(hero.x - LOCK_MARGIN + 40.0, 0.0) / SCREEN_W) < floorf(hero.x / SCREEN_W):
@@ -1230,6 +1242,14 @@ func _godfather() -> void:
 		if lives < e["lives_seen"]:  # the hero lost a life: only this round starts again
 			e["lives_seen"] = lives
 			f.health = f.max_health
+			if e["round"] == 1 and hero.weapon != "lovelight":  # (round 1 can't be won without it: the restart hands it back,
+				# out of his hand or off the floor; the team's level 10 page, Pippin's fix)
+				if f.weapon == "lovelight":
+					f.drop_weapon()
+				for it in world.items.filter(func(i): return i["kind"] == "lovelight"):
+					world.items.erase(it)
+				hero.drop_weapon()
+				hero.take_weapon("lovelight")
 			events.append({"target": f, "result": "round_again", "kind": "round", "round": e["round"]})
 		if e["round"] == 3:
 			for ev in events:
@@ -1245,6 +1265,14 @@ func _godfather() -> void:
 		# a round won: up he gets for the next
 		e["round"] += 1
 		f.health = f.max_health
+		if e["round"] == 2:  # the coat comes off: whatever the hero holds goes with it, out of reach by the clock face; fists
+			# and feet from here, and nothing on the floor to pick up (the team's level 10 page: Pippin's pick, Boromir's word)
+			hero.drop_weapon()
+			if f.weapon != "":
+				f.drop_weapon()
+			for it in world.items.filter(func(i): return Weapons.is_weapon(i["kind"])):
+				world.items.erase(it)
+			events.append({"target": hero, "result": "coat_off", "kind": "round"})
 		f._enter("stagger")
 		f.armour = false
 		f.only_counters = e["round"] == 2
@@ -2288,6 +2316,12 @@ func _waves() -> void:
 						o["broken"] = true
 						if o.has("holds"):
 							world.drop(o["holds"], (o["x0"] + o["x1"]) * 0.5, clampf(o["z1"] + 20.0, 0.0, tune["street_depth"]))
+		var kit: String = waves[fl["active_wave"]].get("kit_when_down", "")
+		if kit != "":  # dropped by whichever fell last, once they're all down, never mid-fight (level 10's roof, Pippin's)
+			var fallen: Array = enemies.filter(func(o): return o["wave"] == fl["active_wave"] and o["f"].defeated())
+			fallen.sort_custom(func(a, b): return a["down_for"] < b["down_for"])
+			if not fallen.is_empty():
+				world.drop(kit, fallen[0]["f"].x, fallen[0]["f"].z)
 		fl["active_wave"] = -1  # its thugs beaten: the floor opens on (a boss waiting further on doesn't hold it)
 	var bosses: Array = enemies.filter(func(e): return e["boss"])
 	var boss_down: bool = boss_spawned and not bosses.is_empty() and bosses.all(func(e): return e["f"].defeated())
