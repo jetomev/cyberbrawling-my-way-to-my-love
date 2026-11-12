@@ -56,7 +56,7 @@ const KINDS := {
 	# level 10's boss, the Godfather of Glow (the team's roster): three rounds (armour, speed, rage); he catches any
 	# weapon thrown at him; his prize is the ending
 	"godfather": {"health": 30.0, "brain": "GODFATHER_1", "catches": true},
-	"rook": {"health": 45.0, "brain": "ROOK", "weapon": "sword", "drops": "sword", "grip": true, "keeps_weapon": true,
+	"rook": {"health": 45.0, "brain": "ROOK", "weapon": "sword", "drops": "cane_sword", "grip": true, "keeps_weapon": true,
 		"parries": ["power_punch", "side_kick", "smash"]},
 	"coach": {"health": 40.0, "brain": "COACH", "drops": "first_aid",
 		"gloves": ["punch", "cross", "power_punch", "hook", "uppercut", "elbow", "hammer_fist", "air_punch",
@@ -243,6 +243,7 @@ var compound := false  # Twin Loans at half their health: both rush the hero tog
 var climbing_back := {}  # fighters tumbled down a flight, on their way back up (a Twin Loans brother: slowly)
 var live_until := -1  # Mr. Static's floor, live till this tick
 var shocked_beat := {}  # who a live strip has shocked this beat
+var hero_was_blocking := false  # his guard was up as this frame began (level 8's hint: a grab goes through it)
 var strip_held := {}  # strip index -> the beat a ladder held it quiet (never live under a climbing hero's ladder)
 var crane := {}  # the docks' crane (the plan's "crane"): {next, container {x, dir, hit}, crates [{x, z, at}]}
 var hint_text := ""  # a wave's small hint, the first time (shown till hint_until)
@@ -463,6 +464,15 @@ func _moment_hints() -> void:
 		_show_hint(hs["static_block"])  # level 7's boss: a block first gets him shocked
 	if hs.has("slam") and enemies.any(func(e): return not e["gone"] and e["kind"] == "static" and e.has("slam_at")):
 		_show_hint(hs["slam"])  # Mr. Static's first floor slam, at its warning
+	if hs.has("grab_block"):  # level 8's gallery: a Mauler's grab goes through the hero's guard
+		for ev in events:
+			if ev.get("target") == hero and ev.get("result", "") == "grabbed" and hero_was_blocking:
+				_show_hint(hs["grab_block"])
+	if hs.has("rook_parry"):  # level 8's boss: Velvet Rook first parries K K K
+		for ev in events:
+			if ev.get("attacker") == hero and ev.get("result", "") == "parried" and ev.get("move", "") == "side_kick" \
+					and enemies.any(func(e): return e["f"] == ev.get("target") and e["kind"] == "rook"):
+				_show_hint(hs["rook_parry"])
 	if hs.has("too_slow"):
 		for ev in events:
 			if ev.get("attacker") == hero and ev.get("result", "") == "dodged" and hero.weapon != "" \
@@ -506,6 +516,7 @@ func step(inp: Dictionary) -> void:
 	if won or lost or life_offer:
 		return
 	tick += 1
+	hero_was_blocking = hero.state in ["block", "block_hit"]
 	var b := bounds()
 	tune["street_left"] = b.x
 	tune["street_right"] = b.y
@@ -1237,21 +1248,39 @@ func _godfather() -> void:
 		events.append({"target": f, "result": "round", "kind": "round", "round": e["round"]})
 
 
-## Velvet Rook (the team's roster, level 8's boss): "Checkmate" calls his Enforcers through the doors, one for each
-## door switch still standing (smash them and fewer come, none once all are smashed), not more often than
-## CHECKMATE_EVERY.
+## Velvet Rook (the team's roster, level 8's boss; the team's level 8 page, 11-11): "Checkmate" when he's lost a third
+## of his health, and again at two thirds: one Enforcer per door whose switch panel still stands (smash a panel and that
+## door jams; both smashed before the first call, nobody comes), one at a time, the second waiting in his doorway till
+## the first is down; while an Enforcer is in, Rook steps back behind his desk and watches. (An explicit "checkmate"
+## from a test calls at once, not more often than CHECKMATE_EVERY.)
 func _rook(e: Dictionary, think: Dictionary) -> Dictionary:
 	if e.get("kind", "") != "rook" or e["f"].defeated():
 		return think
-	if think.get("checkmate", false):
-		if tick >= e.get("next_checkmate", 0):
-			e["next_checkmate"] = tick + CHECKMATE_EVERY
-			var doors: Array = world.objects.filter(func(o): return o["kind"] == "door_switch" and not o["broken"])
-			for o in doors.slice(0, 2):
-				if standing().size() < MAX_ON_SCREEN:
-					_arrive({"kind": "enforcer", "from": "door", "dx": (o["x0"] + o["x1"]) * 0.5 - hero.x}, hero.x, e["wave"])
-			early.append({"target": e["f"], "result": "checkmate", "kind": "checkmate", "called": mini(doors.size(), 2)})
+	var f = e["f"]
+	var done: int = e.get("checkmates", 0)
+	var due: bool = done < 2 and f.health <= f.max_health * (1.0 - float(done + 1) / 3.0)
+	if due or (think.get("checkmate", false) and tick >= e.get("next_checkmate", 0)):
+		e["checkmates"] = done + 1
+		e["next_checkmate"] = tick + CHECKMATE_EVERY
+		var doors: Array = world.objects.filter(func(o): return o["kind"] == "door_switch" and not o["broken"])
+		var called := 0
+		var before: int = enemies.filter(func(x): return x["kind"] == "enforcer" and x["f"].defeated()).size()
+		for o in doors.slice(0, 2):
+			if standing().size() < MAX_ON_SCREEN:
+				_arrive({"kind": "enforcer", "from": "door", "dx": (o["x0"] + o["x1"]) * 0.5 - hero.x}, hero.x, e["wave"])
+				if called > 0:  # the second waits in his doorway till the first is down
+					enemies[-1]["waits_till_down"] = before + called
+					enemies[-1]["brain"].dormant_until_within = 1.0
+				called += 1
+		early.append({"target": f, "result": "checkmate", "kind": "checkmate", "called": called})
+		if plan.get("hints", {}).has("checkmate"):
+			_show_hint(plan["hints"]["checkmate"])  # (the first time: "Smash the panel, jam the door!")
 		return {}
+	if enemies.any(func(x): return x["kind"] == "enforcer" and not x["gone"] and not x["f"].defeated() \
+			and not x.has("waits_till_down")):
+		var desk: float = float(plan.get("boss", {}).get("x", f.x))  # one of his men in: back behind his desk, watching
+		return {"mx": signf(desk - f.x)} if absf(desk - f.x) > 20.0 else {}
+	think.erase("checkmate")
 	return think
 
 
@@ -2205,7 +2234,10 @@ func _waves() -> void:
 		for e in (fl["waiting"] as Array).duplicate():
 			if standing().size() >= MAX_ON_SCREEN:
 				break
-			if int(e.get("after_down", 0)) <= down:
+			var kind_down: bool = not e.has("after_kind") or (enemies.any(func(o): return o["wave"] == fl["active_wave"] \
+					and o["kind"] == e["after_kind"]) and enemies.filter(func(o): return o["wave"] == fl["active_wave"] \
+					and o["kind"] == e["after_kind"]).all(func(o): return o["f"].defeated()))  # (level 8: the Doorman only once the Mauler's down)
+			if int(e.get("after_down", 0)) <= down and kind_down:
 				fl["waiting"].erase(e)
 				_arrive(e, at, fl["active_wave"])
 	# one waiting his turn holds still till that many of his kind in his wave are down, or till he's hit
@@ -2409,9 +2441,21 @@ func _links() -> void:
 		var auto: bool = l.get("auto", false)
 		var at_door: bool = absf(hero.x - l["x"]) <= DOORWAY and hero.z <= DOORWAY_Z
 		if (auto and hero.x >= l["x"] and cleared(on)) or (not auto and at_door and hero.on_ground() \
-				and (not l.get("requires_clear", false) or cleared(on))):  # (a way down only once its fight is won)
+				and (not l.get("requires_clear", false) or cleared(on)) and _door_open(l.get("requires_open", ""))):  # (a way down only
+				# once its fight is won; level 8's lift cable only once the switch has opened the stair door)
 			_go_to(int(l["to"]), l["to_x"], l.get("to_y", 0.0), l.get("to_z", 80.0))  # (to_y, to_z: back onto a landing)
 			return
+
+
+## Is the door of that name open (a switch thrown, or "" for no door)? Any floor's.
+func _door_open(door_name: String) -> bool:
+	if door_name == "":
+		return true
+	for fl in floors:
+		for o in fl["world"].objects:
+			if o.get("name", "") == door_name:
+				return o["broken"]
+	return true
 
 
 func _go_to(floor_index: int, x: float, at_y := 0.0, at_z := 80.0) -> void:

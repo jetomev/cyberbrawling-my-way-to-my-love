@@ -1,12 +1,21 @@
 {
   "name": "Level 8 · The Penthouse",
-  "about": "DRAFT from Merry's levels 2-10 page (art-in 2026-11-04-levels-2-10-v3) and Pippin's roster v3, built so nothing waits; reworked when the team's settled page for this level lands. Floors in walking order: the lobby (floor 1; the stair door opened by the switch at the top of the dead lift shaft, the cable back down), the shaft top, the staircase hall up to the gallery (floor 2), the bedroom wing (floor 3), the terrace corridor (floor 3, the switch for the study), Velvet Rook's study. NOT BUILT YET: Rook's Enforcers jumping down from the gallery (they come through the doors, one per door switch standing), the study switch one floor down (here: on the corridor itself), the window onto the tower.",
-  "draft": true,
+  "about": "SETTLED (art-in 2026-11-11-level8-penthouse-agreed: Merry's page, agreed by Pippin and Boromir). Three floors of gold and red lamps, in walking order: the lobby (floor 1: a Doorman at the locked stair door, then two Snicks one at a time; the vase; the dead lift's doors beside the stair door, its sign), the dead lift's shaft (the Mauler alone on the landing; the switch turns the stair door green; only then the cable slides back down to the emptied lobby), the staircase hall (two Snicks on the stairs, one at a time), the landing (the Enforcer holds it till the hero's up; the cakes), the gallery (a Mauler and a Snick, the Doorman only once the Mauler's down; the statues; the canapés; the spiral stair up), the bedroom wing (nobody; the fruit bowl, the matchbook, the torn photo), the terrace (wave A: a Snick, then the Enforcers one at a time; wave B: a Mauler and a Doorman, the second Doorman only once the Mauler's down; the first-aid kit behind the bar once wave A's down; the switch to the study), Velvet Rook's study (Checkmate at a third and two thirds of his health lost: one Enforcer per working door, one at a time, Rook stepping back behind his desk meanwhile; smash a door's panel and it jams; three perfect blocks on his last cut break his sword; the bookcase's chocolates; the prize his cane-sword, 30 hits). 16 enemies. Hints word for word at their moments. NOT BUILT YET: the shaft landing's and the gallery end's two lanes (back and front only), the vase's rubber duck squeaking off, the stair door's light going red to green (it opens), the window onto the Tower (art).",
   "floors": [
     {
       "name": "The Penthouse: the lobby and the staircase hall",
-      "length": 5760,
+      "length": 3840,
       "obstacles": [
+        [
+          "desk",
+          480,
+          600,
+          0,
+          30,
+          90,
+          false,
+          0
+        ],
         [
           "vase",
           900,
@@ -30,8 +39,8 @@
         ],
         [
           "stairs",
-          4400,
-          5320,
+          2500,
+          3420,
           0,
           30,
           400,
@@ -40,8 +49,8 @@
         ],
         [
           "wall",
-          5340,
-          5380,
+          3440,
+          3480,
           0,
           160,
           500,
@@ -50,6 +59,13 @@
         ]
       ],
       "items": [],
+      "signs": [
+        [
+          1750,
+          330,
+          "OUT OF ORDER. PLEASE RING FOR THE BUTLER."
+        ]
+      ],
       "waves": [
         {
           "at": 900,
@@ -62,17 +78,19 @@
             {
               "kind": "snick",
               "dx": 500,
-              "z": 50
+              "z": 50,
+              "after_down": 1
             },
             {
               "kind": "snick",
               "dx": 600,
-              "z": 110
+              "z": 110,
+              "after_down": 2
             }
           ]
         },
         {
-          "at": 4800,
+          "at": 2900,
           "enemies": [
             {
               "kind": "snick",
@@ -82,15 +100,10 @@
             {
               "kind": "snick",
               "dx": 100,
-              "z": 15
-            },
-            {
-              "kind": "enforcer",
-              "dx": 450,
-              "z": 15
+              "z": 15,
+              "after_down": 1
             }
-          ],
-          "hint": "Fighting up the stairs into a sword: a push kick sends them down."
+          ]
         }
       ]
     },
@@ -108,19 +121,18 @@
               "dx": 300,
               "z": 80
             }
-          ],
-          "hint": "The Mauler, no room to step aside: jab into his reach, or tap free."
+          ]
         }
       ]
     },
     {
-      "name": "The Penthouse: the gallery",
-      "length": 1920,
+      "name": "The Penthouse: the landing and the gallery",
+      "length": 3840,
       "obstacles": [
         [
           "statue",
-          700,
-          780,
+          2500,
+          2580,
           0,
           30,
           160,
@@ -129,8 +141,8 @@
         ],
         [
           "statue",
-          1300,
-          1380,
+          3100,
+          3180,
           0,
           30,
           160,
@@ -140,14 +152,29 @@
       ],
       "items": [
         [
-          "food",
+          "cakes",
           1700,
+          20
+        ],
+        [
+          "canapes",
+          3600,
           20
         ]
       ],
       "waves": [
         {
-          "at": 900,
+          "at": 700,
+          "enemies": [
+            {
+              "kind": "enforcer",
+              "dx": 200,
+              "z": 80
+            }
+          ]
+        },
+        {
+          "at": 2880,
           "enemies": [
             {
               "kind": "grabber",
@@ -155,19 +182,15 @@
               "z": 80
             },
             {
-              "kind": "doorman",
-              "from": "right",
-              "z": 50
-            },
-            {
               "kind": "snick",
               "from": "right",
               "z": 110
             },
             {
-              "kind": "enforcer",
+              "kind": "doorman",
               "from": "right",
-              "z": 80
+              "z": 50,
+              "after_kind": "grabber"
             }
           ]
         }
@@ -179,25 +202,25 @@
       "obstacles": [],
       "items": [
         [
-          "apple",
-          900,
-          30
+          "fruit",
+          960,
+          20
         ],
         [
           "matchbook",
-          1200,
-          40
+          300,
+          20
         ],
         [
           "photo",
-          1500,
+          1600,
           20
         ]
       ],
       "waves": []
     },
     {
-      "name": "The Penthouse: the terrace corridor",
+      "name": "The Penthouse: the terrace",
       "length": 1920,
       "obstacles": [
         [
@@ -209,7 +232,7 @@
           110,
           false,
           2,
-          "",
+          "bar",
           "first_aid"
         ],
         [
@@ -225,42 +248,53 @@
         ]
       ],
       "items": [],
+      "opens": [
+        [
+          0,
+          "bar"
+        ]
+      ],
       "waves": [
         {
           "at": 900,
           "enemies": [
             {
-              "kind": "enforcer",
-              "from": "right",
-              "z": 60
-            },
-            {
-              "kind": "enforcer",
-              "from": "right",
-              "z": 110
-            },
-            {
               "kind": "snick",
-              "from": "left",
+              "from": "right",
               "z": 80
             },
             {
-              "kind": "grabber",
+              "kind": "enforcer",
+              "from": "right",
+              "z": 80,
+              "after_down": 1
+            },
+            {
+              "kind": "enforcer",
               "from": "right",
               "z": 80,
               "after_down": 2
+            }
+          ]
+        },
+        {
+          "at": 900,
+          "enemies": [
+            {
+              "kind": "grabber",
+              "from": "right",
+              "z": 80
             },
             {
               "kind": "doorman",
               "from": "door",
-              "dx": 200,
-              "after_down": 2
+              "dx": 200
             },
             {
               "kind": "doorman",
-              "from": "door",
-              "dx": -200,
-              "after_down": 2
+              "from": "right",
+              "z": 110,
+              "after_kind": "grabber"
             }
           ]
         }
@@ -272,8 +306,8 @@
       "obstacles": [
         [
           "door_switch",
-          500,
-          540,
+          120,
+          160,
           0,
           20,
           120,
@@ -282,8 +316,8 @@
         ],
         [
           "door_switch",
-          1500,
-          1540,
+          1760,
+          1800,
           0,
           20,
           120,
@@ -292,15 +326,25 @@
         ],
         [
           "bookcase",
-          200,
-          280,
+          260,
+          340,
           0,
           30,
           180,
           false,
           3,
           "",
-          "food"
+          "chocolates"
+        ],
+        [
+          "desk",
+          920,
+          1080,
+          0,
+          30,
+          90,
+          false,
+          0
         ]
       ],
       "items": [],
@@ -310,29 +354,30 @@
   "links": [
     {
       "from": 0,
-      "x": 1500,
+      "x": 1750,
       "to": 1,
-      "to_x": 300,
+      "to_x": 400,
       "kind": "ladder"
     },
     {
       "from": 1,
-      "x": 900,
+      "x": 250,
       "to": 0,
-      "to_x": 1500,
-      "kind": "ladder",
-      "requires_clear": true
+      "to_x": 1600,
+      "kind": "cable",
+      "requires_clear": true,
+      "requires_open": "stairdoor"
     },
     {
       "from": 0,
-      "x": 5260,
+      "x": 3360,
       "to": 2,
       "to_x": 300,
       "kind": "stairs"
     },
     {
       "from": 2,
-      "x": 1800,
+      "x": 3760,
       "to": 3,
       "to_x": 300,
       "requires_clear": true
@@ -354,7 +399,7 @@
   "switches": [
     {
       "floor": 1,
-      "x": 700,
+      "x": 900,
       "opens": "stairdoor"
     },
     {
@@ -368,5 +413,11 @@
     "x": 1000,
     "kind": "rook"
   },
-  "after_chrome": true
+  "after_chrome": true,
+  "hints": {
+    "glow": "Not much room! Jab into his reach!",
+    "grab_block": "Blocking won't stop a grab!",
+    "rook_parry": "He reads the plain ones. Mix it up!",
+    "checkmate": "Smash the panel, jam the door!"
+  }
 }

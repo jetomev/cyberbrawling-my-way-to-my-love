@@ -136,7 +136,7 @@ const STATIC := {
 ## _rook calls his Enforcers in); with his sword broken, only fists, slow and old (ROOK_OLD).
 const ROOK := {
 	"keep": 180.0, "strike": 150.0, "wait_min": 30, "wait_max": 60, "block_chance": 0.3, "block_ticks": 20,
-	"combos": [["punch", "punch", "punch", "checkmate"], ["punch", "punch", "punch"]],
+	"combos": [["punch", "punch", "punch"]],  # ("Checkmate" comes from his health now: level.gd _rook)
 }
 const ROOK_OLD := {
 	"keep": 160.0, "strike": 115.0, "wait_min": 90, "wait_max": 150, "block_chance": 0.1, "block_ticks": 16,

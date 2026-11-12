@@ -31,6 +31,7 @@ const PAIN_TINT := [Color.WHITE, Color(0.9, 0.78, 1.05), Color(1.12, 0.72, 0.74)
 const WEAPON_LOOK := {"knife": [72.0, 10.0, Color(0.95, 0.97, 1.0)], "stick": [130.0, 10.0, Color(0.55, 0.42, 0.28)],
 	"pipe": [120.0, 12.0, Color(0.62, 0.64, 0.68)], "wrench": [80.0, 14.0, Color(0.5, 0.52, 0.56)],
 	"bat": [130.0, 16.0, Color(0.72, 0.58, 0.38)], "sword": [160.0, 9.0, Color(0.88, 0.9, 0.95)],
+	"cane_sword": [160.0, 9.0, Color(0.9, 0.82, 0.55)],
 	"mic_stand": [170.0, 7.0, Color(0.15, 0.15, 0.18)], "cane": [140.0, 6.0, Color(0.85, 0.88, 0.95)],
 	"baton": [110.0, 10.0, Color(0.4, 0.75, 1.0)], "lovelight": [170.0, 10.0, Color(1.0, 0.55, 0.85)],
 	"baguette": [130.0, 15.0, Color(0.85, 0.66, 0.36)],  # (level 2's frozen baguette, held like the bat)
@@ -262,8 +263,8 @@ func _show_weapon(kind: String) -> void:
 	var look: Array = WEAPON_LOOK[kind]
 	var l: float = look[0]
 	var w: float = look[1] * 0.5
-	weapon_node.polygon = PackedVector2Array([Vector2(-18, -w), Vector2(l, -w * (0.4 if kind in ["knife", "sword"] else 1.0)),
-		Vector2(l, w * (0.4 if kind in ["knife", "sword"] else 1.0)), Vector2(-18, w)])
+	weapon_node.polygon = PackedVector2Array([Vector2(-18, -w), Vector2(l, -w * (0.4 if kind in ["knife", "sword", "cane_sword"] else 1.0)),
+		Vector2(l, w * (0.4 if kind in ["knife", "sword", "cane_sword"] else 1.0)), Vector2(-18, w)])
 	weapon_node.color = look[2]
 
 
