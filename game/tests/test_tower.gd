@@ -21,7 +21,10 @@ func test_level_nine_is_laid_out_as_its_page() -> void:
 				all_hard = all_hard and e.get("hard", false)
 	eq(kinds, {"doorman": 3, "bruiser": 2, "lookout": 1, "snick": 3, "neon_dancer": 5, "wrench_mechanic": 1, "grabber": 2,
 		"enforcer": 3}, "20 placed: the page's 22 less both trip-wires' cuts (screen 6's Bruiser, screen 3's Snick)")
-	check(all_hard, "every one his hard version")
+	check(not all_hard, "all but one his hard version: screen 1's Doorman is plain (Pippin's call, 11-12)")
+	var first: Dictionary = d["floors"][0]["waves"][0]["enemies"][0]
+	check(first["kind"] == "doorman" and not first.get("hard", false), "the first Doorman met is a plain one")
+	check(d["floors"][0]["items"].any(func(it): return it[0] == "soda" and it[1] < 900.0), "the soda before him, where he walks in")
 	eq(d["hints"]["shutter"], "Try the new blade!", "the shutter's hint, word for word")
 
 
