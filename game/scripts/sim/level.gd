@@ -164,6 +164,12 @@ const SLAM_WINDUP := 24  # Mr. Static raises the baton over his head, crackling,
 const LIVE_TICKS := 30  # and it's live this long: jump as it comes down (a jump stays up 40 frames; the team's page
 # says "for a second", feel lab: half a second is what a jump can clear)
 const SHOCK_DAMAGE := 1.5
+# Live floor strips (the team's level 7 page, 11-11): live one second about every four (a strip's own [on, off] in the
+# level file: 60 and 180), always crackling half a second first; 2 health and a hop back for the hero, never a
+# knockdown and never his last point; a goon is stunned a moment, open for a combo.
+const STRIP_CRACKLE := 30
+const STRIP_SHOCK := 2.0
+const STRIP_STUN := 45
 const TANK_REACH := 140.0  # P P K'd in this close to the water tank, he shorts out
 const TANK_DAMAGE := 3.0
 const CRANE_EVERY := 300  # the crane swings a container along the floor this often (while it runs)
@@ -236,6 +242,7 @@ var compound := false  # Twin Loans at half their health: both rush the hero tog
 var climbing_back := {}  # fighters tumbled down a flight, on their way back up (a Twin Loans brother: slowly)
 var live_until := -1  # Mr. Static's floor, live till this tick
 var shocked_beat := {}  # who a live strip has shocked this beat
+var strip_held := {}  # strip index -> the beat a ladder held it quiet (never live under a climbing hero's ladder)
 var crane := {}  # the docks' crane (the plan's "crane"): {next, container {x, dir, hit}, crates [{x, z, at}]}
 var hint_text := ""  # a wave's small hint, the first time (shown till hint_until)
 var hint_until := -1
@@ -369,6 +376,7 @@ func restart() -> void:
 	from_above_next = -1
 	crossing = {}
 	live_until = -1
+	strip_held = {}
 	crane = {}
 	dice.seed = dice_seed * 7919 + 1
 	climbing_back = {}
@@ -541,6 +549,7 @@ func step(inp: Dictionary) -> void:
 			think = _rook(e, think)
 			think = _crane_cab(e, think)
 			_volley(e)
+			think = _strip_wary(e, think)
 			e["f"].step(think)
 			if active_wave >= 0 and e["wave"] == active_wave and e["f"].x < b.x:
 				e["f"].x = b.x  # nobody walks back onto a screen the hero has cleared (the team's second ruling)
@@ -1757,26 +1766,64 @@ func _crane_cab(e: Dictionary, think: Dictionary) -> Dictionary:
 	return think
 
 
-## Live floor strips (the team's level 7: "sparking two seconds on, one off"): a floor's "live": [[x0, x1, on, off]]
-## shocks whoever stands on it while it's on, once a beat, goons too, a Neon Dancer on her skates included (the balance
-## ruling, 11-04: a Dancer on a live strip gets zapped).
+## Live floor strips (the team's level 7 page, 11-11): a floor's "live": [[x0, x1, on, off, (z0, z1)]]. Each beat
+## (on + off) starts quiet, crackles STRIP_CRACKLE ticks (the warning: stripes glow, sparks), then is live for "on".
+## Whoever stands on it while it's live gets one shock a beat: the hero 2 health and a hop back off it, never a knockdown,
+## never his last point; a goon the same hop, then stunned a moment (a Neon Dancer on her skates too: the balance
+## ruling, 11-04). It never goes live while the hero is climbing a ladder over it. (z0, z1: a dry path along it.)
+func strip_phase(i: int) -> String:
+	var strip: Array = plan["floors"][on].get("live", [])[i]
+	var beat: int = int(strip[2]) + int(strip[3])
+	if strip_held.get(i, -1) == tick / beat:
+		return "quiet"
+	var p: int = tick % beat
+	if p >= beat - int(strip[2]):
+		return "live"
+	return "crackle" if p >= beat - int(strip[2]) - STRIP_CRACKLE else "quiet"
+
+
+func _on_strip(f, strip: Array) -> bool:
+	var dry: bool = strip.size() > 5 and (f.z < strip[4] or f.z > strip[5])
+	return f.x >= strip[0] and f.x <= strip[1] and not dry
+
+
 func _live_strips() -> void:
-	for strip in plan["floors"][on].get("live", []):
+	var strips: Array = plan["floors"][on].get("live", [])
+	for i in strips.size():
+		var strip: Array = strips[i]
 		var beat: int = int(strip[2]) + int(strip[3])
-		var live: bool = tick % beat < int(strip[2])
 		if tick % beat == 0:
 			shocked_beat = {}
-		if not live:
+		if hero.state == "climb" and hero.on_ladder and hero.x >= strip[0] - 40.0 and hero.x <= strip[1] + 40.0:
+			strip_held[i] = tick / beat
+		if strip_phase(i) != "live":
 			continue
 		for f in everyone():
-			var who: Array = enemies.filter(func(e): return e["f"] == f)
-			var kind: String = "hero" if f == hero else (who[0]["kind"] if not who.is_empty() else "")
-			var dry: bool = strip.size() > 5 and (f.z < strip[4] or f.z > strip[5])  # (a dry path along it: the team's second ruling)
-			if shocked_beat.has(f) or f.y >= 1.0 or not f.hittable() or f.x < strip[0] or f.x > strip[1] or dry:  # (a Dancer too)
+			if shocked_beat.has(f) or f.y >= 1.0 or not f.hittable() or not _on_strip(f, strip):
 				continue
 			shocked_beat[f] = true
-			f.take_hit({"damage": SHOCK_DAMAGE, "effect": "push", "low": 0.0, "high": 300.0, "move": "live_floor"}, {"x": f.x - f.facing * 10.0, "y": 0.0})
-			events.append({"target": f, "result": "shocked", "kind": "live_floor"})
+			var dmg: float = STRIP_SHOCK if f != hero else minf(STRIP_SHOCK, maxf(0.0, hero.health - 1.0))
+			f.health = maxf(0.0, f.health - dmg)
+			f.knock_dir = -1 if f.x < (strip[0] + strip[1]) * 0.5 else 1  # hopped back off it, the near way
+			if f != hero:
+				f.dizzy_left = STRIP_STUN  # stunned once the hop's done: open for a combo
+			f._enter("push")
+			events.append({"target": f, "result": "shocked", "kind": "live_floor", "damage": dmg})
+
+
+## Goons don't step onto a strip on purpose while it crackles or is live (knocked or pushed on, they take what comes).
+func _strip_wary(e: Dictionary, think: Dictionary) -> Dictionary:
+	var strips: Array = plan["floors"][on].get("live", [])
+	var f = e["f"]
+	for i in strips.size():
+		var strip: Array = strips[i]
+		if strip_phase(i) == "quiet" or _on_strip(f, strip):
+			continue
+		var mx: float = think.get("mx", 0.0)
+		var dry: bool = strip.size() > 5 and (f.z < strip[4] or f.z > strip[5])
+		if not dry and ((mx > 0.0 and f.x < strip[0] and f.x > strip[0] - 60.0) or (mx < 0.0 and f.x > strip[1] and f.x < strip[1] + 60.0)):
+			think["mx"] = 0.0
+	return think
 
 
 ## Open water tanks below a catwalk (the team's level 7: "push a goon in and he's out"): on a floor with

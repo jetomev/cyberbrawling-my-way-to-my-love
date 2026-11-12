@@ -1088,17 +1088,25 @@ func _draw_flying() -> void:
 			flying_view.draw_line(Vector2(bx, front - 70.0), Vector2(minf(bx + 30.0, float(g[1])), front - 70.0),
 				Color(0.95, 0.8, 0.1) if int((bx - float(g[0])) / 30.0) % 2 == 0 else Color(0.1, 0.1, 0.12), 7.0)
 			bx += 30.0
-	for strip in level.plan["floors"][level.on].get("live", []):  # a live floor strip: hazard stripes, crackling when on
+	var strips: Array = level.plan["floors"][level.on].get("live", [])
+	for si in strips.size():  # a live floor strip: hazard stripes; glowing and sparking as it crackles; arcs when live
+		var strip: Array = strips[si]
 		var z0: float = strip[4] if strip.size() > 5 else 0.0
 		var z1: float = strip[5] if strip.size() > 5 else tune["street_depth"]
 		var top: float = Street.GROUND_Y + z0
-		var beat: int = int(strip[2]) + int(strip[3])
-		var on_now: bool = level.tick % beat < int(strip[2])
+		var phase: String = level.strip_phase(si)
+		var on_now: bool = phase == "live"
+		var glow: float = 0.35 if phase == "quiet" else (0.6 + 0.3 * float((level.tick / 4) % 2) if phase == "crackle" else 0.75)
 		var x: float = strip[0]
 		while x < strip[1]:  # yellow and black, the warning
 			flying_view.draw_colored_polygon(PackedVector2Array([Vector2(x, top), Vector2(x + 20.0, top), Vector2(x + 50.0, Street.GROUND_Y + z1),
-				Vector2(x + 30.0, Street.GROUND_Y + z1)]), Color(0.95, 0.8, 0.1, 0.35))
+				Vector2(x + 30.0, Street.GROUND_Y + z1)]), Color(0.95, 0.8, 0.1, glow))
 			x += 60.0
+		if phase == "crackle":  # the glint: a few sparks jumping off the strip
+			for k in 5:
+				var sx: float = strip[0] + fmod(float(k * 97 + level.tick * 13), maxf(1.0, float(strip[1]) - float(strip[0])))
+				var sy: float = top + (z1 - z0) * float((k * 37 + level.tick) % 10) / 10.0
+				flying_view.draw_line(Vector2(sx, sy), Vector2(sx + 6.0, sy - 14.0), Color(0.75, 0.92, 1.0, 0.9), 2.0)
 		if on_now:
 			for k in 3:
 				var pts := PackedVector2Array()

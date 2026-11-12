@@ -1,0 +1,10 @@
+{
+  "name": "a live strip (a test layout): one strip across the street, live one second in four, nobody on it till a test brings them",
+  "floors": [
+    {"name": "street", "length": 4000, "obstacles": [], "items": [], "waves": [], "live": [[1000, 1400, 60, 180]]},
+    {"name": "upstairs", "length": 2400, "obstacles": [], "items": [], "waves": []}
+  ],
+  "links": [],
+  "switches": [],
+  "boss": {"floor": 1, "x": 2000, "kind": "boss", "health": 40}
+}
