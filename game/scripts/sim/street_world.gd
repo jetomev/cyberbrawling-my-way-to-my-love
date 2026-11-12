@@ -147,6 +147,7 @@ func step_hits(fighters: Array) -> Array:
 				o["hit_team"] = f.team  # (the side and the move, not the fighter: no reference kept)
 				o["hit_move"] = f.state
 				o["hit_kick"] = f.from_kick
+				o["hit_weapon"] = f.weapon  # (level 9's shutter: only the Lovelight cuts it)
 				o["hit_x"] = f.x  # (where the blow came from: level 4's punching bag swings away from it)
 				o["hit_y"] = f.y  # (and how high: level 5's chandelier falls only to a blow from the balcony)
 				o["strength"] -= blow["damage"]

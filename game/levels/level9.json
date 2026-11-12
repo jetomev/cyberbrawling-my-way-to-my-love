@@ -1,10 +1,9 @@
 {
   "name": "Level 9 · The Tower",
-  "about": "DRAFT from Merry's levels 2-10 page (art-in 2026-11-04-levels-2-10-v3) and Pippin's roster v3, built so nothing waits; reworked when the team's settled page for this level lands. Three floors, two screens each, stairs between, then the Lovelight room: no boss, smash the glass case and take the Lovelight. Floor 1 rehearses armour (Doormen), floor 2 speed (Dancers, Snicks), floor 3 rage (Enforcers, Maulers). NOT BUILT YET: everyone's 'hard version' (the roster's level 9 tricks: a Bruiser's shock ring, Snick throwing her knife, two wrenches, the shield bouncing you back, the Dancer's feint, the Enforcer lunging twice, the Whistler calling three, the Mauler grabbing faster). Balance ruling batch two (2026-11-04, under the pass mark): F0 s1 a warm-up (one Bruiser, one Doorman, some food), and a first-aid kit at the end of each floor. Second ruling: F0 s2's whole wave comes in from the right, ahead of the hero; still under, so one Doorman fewer there (the ruling's fallback). Third ruling: the warm-up's Bruiser and Doorman (the ordinary ones) come one at a time, the Bruiser first. Still under after the third ruling, so its fallback: no Doorman in the warm-up, one Dancer fewer on floor two's first screen. Fourth ruling: floor two's first screen a Snick and an ordinary Bruiser (one Dancer fewer, a Snick swapped); its second screen one Dancer fewer (its Snicks now come once two are down) and a soda where it starts.",
-  "draft": true,
+  "about": "SETTLED (art-in 2026-11-11-level9-tower-agreed: Merry's page, agreed by Pippin and Boromir). Three floors of rust and red light, two screens a floor, stairs between, every goon his hard version (a shorter glint, a bit more health, one extra trick), no boss. Floor 1 armour: the loading bay (a Doorman alone, then a Bruiser; the crate's soda; the safety board), the guard room (a Doorman and a Bruiser, the second Doorman once the first is down; the Whistler on the gantry, his Glow Punks from ahead only, a second whistle only once the first three are down, six at most; the dropped wrench; two Snicks on the stairs, one at a time). Floor 2 speed: the offices (a Dancer alone, then a Snick and a Dancer), the server room (the noodle cup, two Dancers, then a Snick and a Dancer; the matchbook). Floor 3 rage: the war room (the water cooler at the stairs' top; an Enforcer alone, then the Mauler alone, then the Mechanic once the Mauler's down; the map table, the toolbox; the first-aid kit once the three are down), the hall (the sandwich; a Mauler and a Bruiser, then the Enforcers one at a time). The Lovelight room: smash the case, the torn photo beside it, and the steel shutter that only the Lovelight cuts; won once he's through it. The hard Snick never throws at a hero on a ladder or stairs, never while waiting her turn, and her flying knife counts as one of the two swinging. 22 placed (the Glow Punks besides). Hints word for word. NOT BUILT YET: the lockers' old sock, the safety board's lumpy 0, the portraits, the rain on the window (art); the Whistler's second whistle comes 6 s after the first three are down (the page: about 8, feel lab).",
   "floors": [
     {
-      "name": "The Tower: floor 1",
+      "name": "The Tower: floor 1, the loading bay and the guard room",
       "length": 3840,
       "obstacles": [
         [
@@ -18,6 +17,36 @@
           4,
           "",
           "soda"
+        ],
+        [
+          "lockers",
+          2040,
+          2240,
+          0,
+          24,
+          150,
+          false,
+          0
+        ],
+        [
+          "gantry",
+          2300,
+          2650,
+          0,
+          40,
+          200,
+          false,
+          0
+        ],
+        [
+          "ladder",
+          2260,
+          2300,
+          40,
+          60,
+          200,
+          false,
+          0
         ],
         [
           "stairs",
@@ -42,14 +71,16 @@
       ],
       "items": [
         [
-          "food",
-          600,
-          30
-        ],
+          "wrench",
+          2100,
+          140
+        ]
+      ],
+      "signs": [
         [
-          "first_aid",
-          3340,
-          30
+          600,
+          330,
+          "THIS TOWER HAS GONE 0 DAYS WITHOUT AN INCIDENT"
         ]
       ],
       "waves": [
@@ -57,9 +88,18 @@
           "at": 900,
           "enemies": [
             {
-              "kind": "bruiser",
-              "from": "right",
+              "kind": "doorman",
+              "hard": true,
+              "dx": 400,
               "z": 80
+            },
+            {
+              "kind": "bruiser",
+              "hard": true,
+              "dx": 500,
+              "z": 110,
+              "after_kind": "doorman",
+              "weapon": "pipe"
             }
           ]
         },
@@ -67,35 +107,71 @@
           "at": 2400,
           "enemies": [
             {
-              "kind": "bruiser",
-              "from": "right",
-              "z": 60
+              "kind": "doorman",
+              "hard": true,
+              "dx": 300,
+              "z": 80
             },
             {
               "kind": "bruiser",
-              "from": "right",
-              "z": 110
+              "hard": true,
+              "dx": 450,
+              "z": 110,
+              "weapon": "pipe"
             },
+            {
+              "kind": "doorman",
+              "hard": true,
+              "dx": 350,
+              "z": 50,
+              "after_kind": "doorman"
+            }
+          ]
+        },
+        {
+          "at": 2400,
+          "enemies": [
             {
               "kind": "lookout",
-              "dx": 500,
-              "z": 40,
+              "hard": true,
+              "dx": 100,
+              "z": 20,
+              "y": 200,
               "calls": "glow_punk",
-              "whistles": 1,
-              "after_down": 2
+              "whistles": 2,
+              "paced": true,
+              "calls_x": 2900
+            }
+          ]
+        },
+        {
+          "at": 3100,
+          "enemies": [
+            {
+              "kind": "snick",
+              "hard": true,
+              "dx": 150,
+              "z": 15
+            },
+            {
+              "kind": "snick",
+              "hard": true,
+              "z": 15,
+              "after_down": 1,
+              "from": "right"
             }
           ]
         }
       ]
     },
     {
-      "name": "The Tower: floor 2",
+      "name": "The Tower: floor 2, the offices and the server room",
       "length": 3840,
       "obstacles": [
         [
           "desk",
-          700,
-          820,
+          900,
+          1020,
           40,
           90,
           70,
@@ -104,19 +180,19 @@
         ],
         [
           "drawer",
-          300,
-          360,
+          2000,
+          2060,
           0,
           24,
           90,
           false,
           2,
           "",
-          "bowl"
+          "noodle_cup"
         ],
         [
           "stairs",
-          2700,
+          2900,
           3620,
           0,
           30,
@@ -138,18 +214,8 @@
       "items": [
         [
           "matchbook",
-          2300,
-          40
-        ],
-        [
-          "first_aid",
-          3340,
-          30
-        ],
-        [
-          "soda",
-          2000,
-          40
+          2150,
+          20
         ]
       ],
       "waves": [
@@ -157,54 +223,65 @@
           "at": 900,
           "enemies": [
             {
-              "kind": "snick",
-              "from": "right",
-              "z": 60
+              "kind": "neon_dancer",
+              "hard": true,
+              "dx": 400,
+              "z": 80
             },
             {
-              "kind": "bruiser",
-              "from": "right",
-              "z": 100
+              "kind": "snick",
+              "hard": true,
+              "dx": 500,
+              "z": 50,
+              "after_down": 1
+            },
+            {
+              "kind": "neon_dancer",
+              "hard": true,
+              "dx": 550,
+              "z": 110,
+              "after_down": 1
             }
           ]
         },
         {
-          "at": 2400,
+          "at": 2500,
           "enemies": [
             {
               "kind": "neon_dancer",
-              "from": "right",
+              "hard": true,
+              "dx": 350,
               "z": 60
             },
             {
               "kind": "neon_dancer",
-              "from": "right",
+              "hard": true,
+              "dx": 450,
               "z": 110
-            },
+            }
+          ]
+        },
+        {
+          "at": 2500,
+          "enemies": [
             {
               "kind": "snick",
-              "from": "right",
-              "z": 80,
-              "after_down": 2
+              "hard": true,
+              "dx": 350,
+              "z": 80
             },
             {
-              "kind": "snick",
-              "from": "right",
-              "z": 50,
-              "after_down": 2
-            },
-            {
-              "kind": "snick",
-              "from": "left",
-              "z": 110,
-              "after_down": 2
+              "kind": "neon_dancer",
+              "hard": true,
+              "dx": 450,
+              "z": 110
             }
           ]
         }
       ]
     },
     {
-      "name": "The Tower: floor 3",
+      "name": "The Tower: floor 3, the war room and the hall",
       "length": 3840,
       "obstacles": [
         [
@@ -216,23 +293,46 @@
           80,
           true,
           0
+        ],
+        [
+          "toolbox",
+          1700,
+          1760,
+          0,
+          24,
+          40,
+          false,
+          2
+        ],
+        [
+          "cabinet",
+          200,
+          260,
+          0,
+          24,
+          140,
+          false,
+          2,
+          "first-aid cabinet",
+          "first_aid"
         ]
       ],
       "items": [
         [
-          "first_aid",
-          300,
-          20
+          "water",
+          350,
+          40
         ],
         [
           "sandwich",
-          3500,
+          2050,
           150
-        ],
+        ]
+      ],
+      "opens": [
         [
-          "first_aid",
-          3340,
-          30
+          0,
+          "first-aid cabinet"
         ]
       ],
       "waves": [
@@ -241,56 +341,60 @@
           "enemies": [
             {
               "kind": "enforcer",
-              "from": "right",
+              "hard": true,
+              "dx": 400,
               "z": 80
             },
             {
               "kind": "grabber",
-              "from": "right",
-              "z": 50
+              "hard": true,
+              "dx": 450,
+              "z": 80,
+              "after_down": 1
             },
             {
               "kind": "wrench_mechanic",
-              "from": "left",
-              "z": 110
+              "hard": true,
+              "dx": 500,
+              "z": 110,
+              "after_kind": "grabber",
+              "after_down": 2
             }
           ]
         },
         {
-          "at": 2800,
+          "at": 2880,
+          "enemies": [
+            {
+              "kind": "grabber",
+              "hard": true,
+              "dx": 400,
+              "z": 80
+            },
+            {
+              "kind": "bruiser",
+              "hard": true,
+              "dx": 500,
+              "z": 110,
+              "weapon": "pipe"
+            }
+          ]
+        },
+        {
+          "at": 2880,
           "enemies": [
             {
               "kind": "enforcer",
-              "from": "right",
-              "z": 60
-            },
-            {
-              "kind": "enforcer",
-              "from": "right",
-              "z": 110
-            },
-            {
-              "kind": "grabber",
-              "from": "left",
+              "hard": true,
+              "dx": 400,
               "z": 80
             },
             {
               "kind": "enforcer",
-              "from": "right",
-              "z": 60,
-              "after_down": 3
-            },
-            {
-              "kind": "enforcer",
-              "from": "right",
-              "z": 110,
-              "after_down": 3
-            },
-            {
-              "kind": "grabber",
-              "from": "left",
+              "hard": true,
+              "dx": 450,
               "z": 80,
-              "after_down": 3
+              "after_down": 1
             }
           ]
         }
@@ -313,19 +417,24 @@
           "lovelight"
         ],
         [
-          "case",
-          1100,
-          1160,
+          "shutter",
+          1700,
+          1740,
           0,
-          30,
-          110,
+          160,
+          500,
           false,
-          2,
-          "",
-          "photo"
+          9999,
+          "shutter"
         ]
       ],
-      "items": [],
+      "items": [
+        [
+          "photo",
+          1080,
+          20
+        ]
+      ],
       "waves": []
     }
   ],
@@ -355,7 +464,17 @@
   "switches": [],
   "win": {
     "floor": 3,
-    "weapon": "lovelight"
+    "weapon": "lovelight",
+    "through": "shutter"
   },
-  "after_chrome": true
+  "after_chrome": true,
+  "hints": {
+    "shield": "Not from the front. Go round!",
+    "ring": "Jump the ring!",
+    "knife": "Block it, it's yours!",
+    "feint": "She's faking. Wait for it!",
+    "enforcer_parry": "Mix it up!",
+    "fast_grab": "Faster! Tap tap tap!",
+    "shutter": "Try the new blade!"
+  }
 }

@@ -466,6 +466,14 @@ func _moment_hints() -> void:
 		_show_hint(hs["static_block"])  # level 7's boss: a block first gets him shocked
 	if hs.has("slam") and enemies.any(func(e): return not e["gone"] and e["kind"] == "static" and e.has("slam_at")):
 		_show_hint(hs["slam"])  # Mr. Static's first floor slam, at its warning
+	if hs.has("ring") and not rings.is_empty():
+		_show_hint(hs["ring"])  # level 9: the first shock ring from a hard Bruiser's slam
+	if hs.has("knife") and projectiles.flying.any(func(p): return p["alive"] and p["team"] != hero.team and p["kind"] == "knife"):
+		_show_hint(hs["knife"])  # level 9: the first knife thrown at him
+	if hs.has("feint") and events.any(func(ev): return ev.get("result", "") == "feint"):
+		_show_hint(hs["feint"])  # level 9: a Dancer's first feint
+	if hs.has("fast_grab") and hero.state == "held" and not hug.is_empty() and hug["by"].get("hard", false):
+		_show_hint(hs["fast_grab"])  # level 9: the first fast grab
 	if hs.has("grab_block"):  # level 8's gallery: a Mauler's grab goes through the hero's guard
 		for ev in events:
 			if ev.get("target") == hero and ev.get("result", "") == "grabbed" and hero_was_blocking:
@@ -547,7 +555,9 @@ func step(inp: Dictionary) -> void:
 				else:
 					e.erase("waits_below")
 			# never more than two swinging at once, on every level, a boss's helpers included (the balance ruling)
-			var swinging: Array = enemies.filter(func(o): return not o["gone"] and o["f"].attack_phase() != "")
+			var swinging: Array = enemies.filter(func(o): return not o["gone"] and o["f"].attack_phase() != "") \
+					+ projectiles.flying.filter(func(p): return p["alive"] and p["team"] != hero.team and p["kind"] == "knife")  # (a thrown knife
+					# counts as one of the two swinging: level 9's page)
 			var kind: String = e.get("kind", "")
 			var same_busy: bool = kind in ONE_AT_A_TIME and enemies.any(func(o): return o != e and not o["gone"] \
 					and o.get("kind", "") == kind and (o["f"].attack_phase() != "" or o.get("dashing", false)))
@@ -646,6 +656,7 @@ func step(inp: Dictionary) -> void:
 	_fallen()
 	_cat_on_switch()
 	_hard_tricks()
+	_shutter()
 	_from_above()
 	_lift_ride()
 	_chandelier()
@@ -1534,8 +1545,10 @@ func _hard_think(e: Dictionary, think: Dictionary) -> Dictionary:
 	var f = e["f"]
 	match e.get("kind", ""):
 		"snick":
-			var far: bool = absf(hero.x - f.x) > 350.0 or hero.y > 40.0 or hero.state == "climb"
-			e["far_for"] = e.get("far_for", 0) + 1 if far else 0
+			var far: bool = absf(hero.x - f.x) > 350.0 or hero.y > 40.0
+			var never: bool = hero.state == "climb" or not hero.flight().is_empty() or e["brain"].dormant_until_within > 0.0 \
+					or e.has("waits_till_down")  # (never at a hero on a ladder or stairs; never a Snick waiting her turn: level 9's page)
+			e["far_for"] = e.get("far_for", 0) + 1 if far and not never else 0
 			if e["far_for"] >= HARD_FAR and f.weapon == "knife" and f.attack_phase() == "" and f.state in ["idle", "walk", "run"]:
 				e["far_for"] = 0
 				think["hurl"] = true  # she can't reach him: the knife flies (catch it with a perfect block)
@@ -2281,10 +2294,38 @@ func _waves() -> void:
 	if boss_down:
 		won = true
 	var win: Dictionary = plan.get("win", {})  # a level with no boss (level 9): won when he takes what it's for
-	if not win.is_empty() and on == int(win.get("floor", on)) and hero.weapon == win.get("weapon", "-"):
+	if not win.is_empty() and on == int(win.get("floor", on)) and hero.weapon == win.get("weapon", "-") and _through(win):
 		won = true
 	if won:
 		close_score()
+
+
+## Level 9's last room (the team's page): the steel shutter over the stair to the roof. Every hit clangs off it (the hint
+## the first time: "Try the new blade!"); a blow of the Lovelight cuts it open. Won only once he's through it.
+func _shutter() -> void:
+	for o in world.objects:
+		if o["kind"] != "shutter" or o["broken"] or o.get("hits", 0) == o.get("hits_read", 0):
+			continue
+		o["hits_read"] = o["hits"]
+		if o.get("hit_team", -1) != hero.team:
+			continue
+		if o.get("hit_weapon", "") == "lovelight":
+			o["broken"] = true
+			events.append({"target": null, "result": "shutter_cut", "kind": "shutter"})
+		else:
+			o["strength"] = 9999.0
+			events.append({"target": null, "result": "clang", "kind": "shutter"})
+			if plan.get("hints", {}).has("shutter"):
+				_show_hint(plan["hints"]["shutter"])
+
+
+func _through(win: Dictionary) -> bool:
+	if not win.has("through"):
+		return true
+	for o in world.objects:
+		if o.get("name", "") == win["through"]:
+			return o["broken"] and hero.x >= o["x1"] + 20.0
+	return true
 
 
 ## The helper's price for another life: 2,000, 3,000 in the harder mode.

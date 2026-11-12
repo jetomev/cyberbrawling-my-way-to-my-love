@@ -136,12 +136,12 @@ func _draw_loose() -> void:
 			loose.draw_rect(Rect2(at + Vector2(-8, -30), Vector2(16, 30)), c)
 			loose.draw_rect(Rect2(at + Vector2(-8, -30), Vector2(16, 30)), EDGE, false, 2.0)
 			loose.draw_line(at + Vector2(3, -30), at + Vector2(7, -42), EDGE, 3.0)
-		elif it["kind"] in ["mints", "chocolates", "shrimp", "snack", "pork_bun", "oranges", "tea", "coffee", "cakes", "canapes", "fruit"]:  # level 5's food: a bowl, a
+		elif it["kind"] in ["mints", "chocolates", "shrimp", "snack", "pork_bun", "oranges", "tea", "coffee", "cakes", "canapes", "fruit", "noodle_cup"]:  # level 5's food: a bowl, a
 			# box, a plate, a bar; level 6's: a bun, a crate of oranges, a mug of tea
 			var c2: Color = {"mints": Color(0.95, 0.97, 1.0), "chocolates": Color(0.45, 0.25, 0.15), "shrimp": Color(1.0, 0.6, 0.55),
 				"snack": Color(0.95, 0.55, 0.2), "pork_bun": Color(0.97, 0.93, 0.85), "oranges": Color(1.0, 0.6, 0.1),
 				"tea": Color(0.75, 0.45, 0.25), "coffee": Color(0.6, 0.62, 0.66),
-				"cakes": Color(0.98, 0.8, 0.85), "canapes": Color(0.95, 0.88, 0.6), "fruit": Color(0.85, 0.3, 0.25)}[it["kind"]]  # (level 7's worker's flask)
+				"cakes": Color(0.98, 0.8, 0.85), "canapes": Color(0.95, 0.88, 0.6), "fruit": Color(0.85, 0.3, 0.25), "noodle_cup": Color(0.95, 0.95, 0.9)}[it["kind"]]  # (level 7's worker's flask)
 			loose.draw_rect(Rect2(at + Vector2(-16, -12), Vector2(32, 12)), c2)
 			loose.draw_rect(Rect2(at + Vector2(-16, -12), Vector2(32, 12)), EDGE, false, 2.0)
 		elif it["kind"] in ["coins", "key"]:  # slot coins, the casino key (gold, for score)
