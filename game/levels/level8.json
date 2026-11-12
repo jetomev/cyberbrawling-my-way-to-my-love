@@ -178,19 +178,19 @@
           "enemies": [
             {
               "kind": "grabber",
-              "from": "right",
-              "z": 80
+              "z": 80,
+              "dx": 450
             },
             {
               "kind": "snick",
-              "from": "right",
-              "z": 110
+              "z": 110,
+              "dx": 550
             },
             {
               "kind": "doorman",
-              "from": "right",
               "z": 50,
-              "after_kind": "grabber"
+              "after_kind": "grabber",
+              "dx": 600
             }
           ]
         }
@@ -256,34 +256,34 @@
       ],
       "waves": [
         {
-          "at": 900,
+          "at": 1200,
           "enemies": [
             {
               "kind": "snick",
-              "from": "right",
-              "z": 80
+              "z": 80,
+              "dx": 480
             },
             {
               "kind": "enforcer",
-              "from": "right",
               "z": 80,
-              "after_down": 1
+              "after_down": 1,
+              "dx": 480
             },
             {
               "kind": "enforcer",
-              "from": "right",
               "z": 80,
-              "after_down": 2
+              "after_down": 2,
+              "dx": 480
             }
           ]
         },
         {
-          "at": 900,
+          "at": 1200,
           "enemies": [
             {
               "kind": "grabber",
-              "from": "right",
-              "z": 80
+              "z": 80,
+              "dx": 480
             },
             {
               "kind": "doorman",
@@ -292,9 +292,9 @@
             },
             {
               "kind": "doorman",
-              "from": "right",
               "z": 110,
-              "after_kind": "grabber"
+              "after_kind": "grabber",
+              "dx": 520
             }
           ]
         }

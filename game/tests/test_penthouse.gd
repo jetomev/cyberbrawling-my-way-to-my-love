@@ -112,3 +112,14 @@ func test_his_prize_is_the_cane_sword_thirty_hits() -> void:
 	eq(Level.KINDS["rook"]["drops"], "cane_sword", "he drops his cane-sword")
 	eq(Weapons.TABLE["cane_sword"]["hits"], 30, "it lasts 30 hits, an Enforcer's sword 20")
 	eq(Weapons.TABLE["sword"]["hits"], 20, "(an Enforcer's)")
+
+
+func test_a_prop_that_opens_with_its_wave_cant_be_smashed_open_before() -> void:
+	var l = penthouse_level()
+	var bar: Dictionary = l.floors[4]["world"].objects.filter(func(o): return o.get("name", "") == "bar")[0]
+	check(not bar["breakable"], "level 8's bar (the kit behind it): shut till wave A's down")
+	var vase: Dictionary = l.floors[0]["world"].objects.filter(func(o): return o["kind"] == "vase")[0]
+	check(vase["breakable"], "the vase, which opens with no wave, still smashes")  # (the failing direction)
+	var l7 = Level.new(Level.load_data("res://levels/level7.json"), {}, 1)
+	var locker: Dictionary = l7.floors[3]["world"].objects.filter(func(o): return o.get("name", "") == "first-aid locker")[0]
+	check(not locker["breakable"], "level 7's first-aid locker too")
