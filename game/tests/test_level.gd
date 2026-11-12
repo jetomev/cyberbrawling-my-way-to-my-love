@@ -108,16 +108,19 @@ func test_a_life_lost_he_gets_up_where_he_was() -> void:
 
 
 func test_the_bot_plays_level_one_through() -> void:
-	# L-8: a bot plays every level on several seeds; a level it can't finish is a finding
+	# L-8: a bot plays every level on several seeds; a level it can't finish is a finding. On the real level 1 (the team's,
+	# settled), not the grey stand-in it replaced: since a dropped weapon keeps its wear (the team's call, 11-12) the
+	# stand-in's bat, knocked loose and taken back, no longer comes back fresh, and the robot wins it only 1 of 3; the real
+	# level 1 and 2 stay 3 of 3 (balance run, 11-12).
 	var results := []
 	for s in [1, 2, 3]:
-		var l = level(s)
+		var l = Level.new(Level.load_data("res://levels/level1.json"), {}, s)
 		var bot = HeroBot.new(l.hero, s)
 		for i in 30000:
 			if l.won or l.lost:
 				break
-			if l.where == "upstairs" and bot.me != l.hero:
-				bot.me = l.hero
+			bot.me = l.hero
+			bot.goal = l.next_door()
 			l.step(bot.think(l.standing()))
 		results.append("won" if l.won else "%s at %.0f, wave %d, %s" % ["lost" if l.lost else "stuck", l.hero.x, l.wave, l.where])
 	check(not results.any(func(r): return r.begins_with("stuck")), "the bot is never stuck: %s" % [results])

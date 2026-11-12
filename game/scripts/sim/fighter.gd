@@ -103,6 +103,7 @@ var from_kick := false  # this blow is a weapon strike in a kick's place (Pippin
 var escape_taps := 0  # held: punches tapped so far toward wriggling free
 var weapon_snaps := false  # his weapon breaks as it's knocked loose (level 2's pipe Bruiser: the pipe stays level 5's prize)
 var shrugs := []  # blows (by move) that hurt him but don't make him flinch (the Bruiser's "Iron Gut": a jab)
+var last_hits := 0  # the hits the weapon he last let go of had left (a dropped weapon keeps its wear)
 var no_pickup_until := -1  # knocked out of his hand, a weapon can't be grabbed straight back (until this tick)
 var knock_dir := 1  # which way the last blow drove him (+1 right, -1 left)
 var finishers_taken := 0  # combo finishers landed on him in a row (D-19: two make him dizzy)
@@ -348,7 +349,7 @@ func _ground(mx: float, mz: float, run := false) -> void:
 		var it: Dictionary = Weapons.within_reach(world.items, x, z, y)
 		if not it.is_empty():
 			world.items.erase(it)
-			take_weapon(it["kind"])
+			take_weapon(it["kind"], int(it.get("hits", -1)))
 	if falls_hurt and world != null and world.floor_at(x, z, y) < y - HIGH_EDGE and moved_from != Vector2(x, z):
 		x = moved_from.x  # a container stack's edge: nobody walks off it by mistake (only a missed jump drops him)
 		z = moved_from.y
@@ -585,16 +586,18 @@ func _armed(move: String) -> String:
 	return Weapons.ARMED.get(move, move)
 
 
-## Takes a weapon in hand, fresh, with all its hits to come.
-func take_weapon(kind: String) -> void:
+## Takes a weapon in hand: fresh, with all its hits to come, or (hits given) worn as it was when it was dropped (a
+## weapon on the street keeps its wear: Pippin's call, 11-12).
+func take_weapon(kind: String, hits := -1) -> void:
 	weapon = kind
-	weapon_hits_left = Weapons.TABLE[kind]["hits"] if Weapons.is_weapon(kind) else 0
+	weapon_hits_left = (hits if hits > 0 else Weapons.TABLE[kind]["hits"]) if Weapons.is_weapon(kind) else 0
 	tune["weapon"] = kind
 
 
 ## Lets go of it (knocked loose, knocked down, worn out); returns what it was.
 func drop_weapon() -> String:
 	var was := weapon
+	last_hits = weapon_hits_left  # (what it had left: it keeps that on the street)
 	weapon = ""
 	weapon_hits_left = 0
 	tune.erase("weapon")

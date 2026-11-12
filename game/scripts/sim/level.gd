@@ -603,6 +603,12 @@ func step(inp: Dictionary) -> void:
 			_volley(e)
 			think = _strip_wary(e, think)
 			e["f"].step(think)
+			var flen: float = floors[on]["length"]  # walked in from beyond the floor's end: never back out where the hero
+			# can't follow (the team's call, 11-12: every level; level 5 at 1 of 3 still passes)
+			if e["f"].x <= flen - 40.0 and e["f"].tune["street_right"] > flen:
+				e["f"].tune["street_right"] = flen
+			if e["f"].x >= 40.0 and e["f"].tune["street_left"] < 0.0:
+				e["f"].tune["street_left"] = 0.0
 			if active_wave >= 0 and e["wave"] == active_wave and e["f"].x < b.x:
 				e["f"].x = b.x  # nobody walks back onto a screen the hero has cleared (the team's second ruling)
 			_release(e["f"])
@@ -735,6 +741,7 @@ func _release(f) -> void:
 	var p: Dictionary = projectiles.throw(what, f.x + dir * 40.0, f.z, 140.0, 230.0, dir * Weapons.THROW_SPEED,
 		Weapons.TABLE[what]["damage"] + 1.0, f.team, "stagger")
 	p["catchable"] = true
+	p["hits"] = f.last_hits  # (it flies, and lands, worn as it was)
 	p["range"] = Weapons.THROW_RANGE.get(what, Weapons.THROW_RANGE_DEFAULT)
 	events.append({"target": f, "result": "thrown", "kind": what})
 
@@ -746,6 +753,7 @@ func _hurl(f) -> void:
 	var dir := 1.0 if hero.x >= f.x else -1.0
 	var p: Dictionary = projectiles.throw(what, f.x + dir * 40.0, f.z, 120.0, 210.0, dir * 11.0, HURL_DAMAGE, f.team)
 	p["catchable"] = true
+	p["hits"] = f.last_hits
 
 
 ## The roster's tricks that live in the level: a thrown weapon falls a step past where it landed (not under the
@@ -756,7 +764,7 @@ func _roster_tricks() -> void:
 	for ev in events:
 		var p = ev.get("projectile")
 		if p != null and p.get("catchable", false) and ev["result"] in ["hit", "blocked", "evaded", "landed", "parried", "dodged", "shielded"]:
-			world.drop(p["kind"], clampf(p["x"] + signf(p["vx"]) * Fight.FLY * (0.0 if ev["result"] == "landed" else 1.0), 0.0, floors[on]["length"]), p["z"])
+			world.drop(p["kind"], clampf(p["x"] + signf(p["vx"]) * Fight.FLY * (0.0 if ev["result"] == "landed" else 1.0), 0.0, floors[on]["length"]), p["z"])["hits"] = int(p.get("hits", -1))
 		if ev.get("result", "") in ["dodged", "parried"]:
 			for e in enemies:
 				if e["f"] == ev.get("target"):
@@ -2556,7 +2564,7 @@ func _go_to(floor_index: int, x: float, at_y := 0.0, at_z := 80.0) -> void:
 		# no room to swing in the cab (level 6): he sets his weapon down at its door, and picks it up after
 		if plan.get("hints", {}).has("cab"):
 			_show_hint(plan["hints"]["cab"])
-		world.drop(hero.drop_weapon(), hero.x - 60.0, hero.z)
+		world.drop(hero.drop_weapon(), hero.x - 60.0, hero.z)["hits"] = hero.last_hits
 	on = floor_index
 	hero.falls_hurt = plan["floors"][on].get("stacks", false)  # (container stacks: level 6's falls and edges)
 	visited[floor_index] = true

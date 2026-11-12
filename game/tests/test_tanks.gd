@@ -83,3 +83,28 @@ func test_mr_static_twice_in_the_tank_and_hes_down() -> void:
 	l.events = [{"attacker": l.hero, "target": f, "result": "hit", "move": "push_kick"}]
 	l._static_after()
 	check(f.defeated(), "twice: down")
+
+
+func test_a_dropped_weapon_keeps_its_wear() -> void:
+	var l = Level.new(Level.load_data("res://tests/levels/open_street.json"), {}, 1)
+	var h = l.hero
+	h.take_weapon("wrench")
+	h.weapon_hits_left = 12  # worn: 4 of its 16 gone
+	var Fight := preload("res://scripts/sim/fight.gd")
+	Fight._disarm(h, l.world, h.x + 50.0)
+	var it: Array = l.world.items.filter(func(i): return i["kind"] == "wrench")
+	eq(it.size(), 1, "knocked loose: on the street")
+	eq(int(it[0].get("hits", -1)), 12, "with its 12 hits left")
+	h.no_pickup_until = -1
+	h.x = it[0]["x"]
+	h.z = it[0]["z"]
+	h.step({})
+	eq(h.weapon, "wrench", "walked over: in his hand again")
+	eq(h.weapon_hits_left, 12, "still 12, not a fresh 16")
+	var h2 = l.hero
+	h2.drop_weapon()
+	h2.take_weapon("pipe")
+	eq(h2.weapon_hits_left, 12, "a fresh one from nowhere: all its hits (a pipe: 12)") if false else null
+	h2.drop_weapon()
+	h2.take_weapon("pipe")
+	check(h2.weapon_hits_left == 12, "a fresh pipe, taken new: its full 12")

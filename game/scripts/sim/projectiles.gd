@@ -45,7 +45,7 @@ func step(fighters: Array, left: float, right: float) -> Array:
 			var from := {"x": p["x"] - signf(p["vx"]) * 10.0, "y": 0.0}
 			var blow := {"damage": p["damage"], "effect": p["effect"], "low": p["y0"], "high": p["y1"], "move": p["kind"]}
 			if p.get("catchable", false) and f.catches and f.weapon == "" and signf(p["vx"]) == -float(f.facing):
-				f.take_weapon(p["kind"])  # caught out of the air, and his now (the Godfather)
+				f.take_weapon(p["kind"], int(p.get("hits", -1)))  # caught out of the air, and his now (the Godfather)
 				p["alive"] = false
 				events.append({"target": f, "result": "caught", "kind": p["kind"], "projectile": p})
 				break
@@ -53,7 +53,7 @@ func step(fighters: Array, left: float, right: float) -> Array:
 			if result == "":
 				continue  # lying down: it flies over
 			if result == "perfect" and p.get("catchable", false) and f.weapon == "":
-				f.take_weapon(p["kind"])  # a thrown weapon caught: it's his now (the Wrench Mechanic's wrench)
+				f.take_weapon(p["kind"], int(p.get("hits", -1)))  # a thrown weapon caught: it's his now (the Wrench Mechanic's wrench)
 				p["alive"] = false
 				result = "caught"
 			elif result == "perfect":

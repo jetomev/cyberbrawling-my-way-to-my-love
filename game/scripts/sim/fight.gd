@@ -100,7 +100,7 @@ static func _disarm(f, world, from_x: float) -> String:
 		return what  # it bends and breaks as it lands: nothing to pick up
 	if world != null:
 		var away := 1.0 if f.x >= from_x else -1.0
-		world.drop(what, clampf(f.x + away * FLY, f.tune["street_left"], f.tune["street_right"]), f.z)
+		world.drop(what, clampf(f.x + away * FLY, f.tune["street_left"], f.tune["street_right"]), f.z)["hits"] = f.last_hits  # (worn as it was)
 	return what
 
 
