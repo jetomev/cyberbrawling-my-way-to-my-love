@@ -15,6 +15,9 @@ extends RefCounted
 ## proof_save      level 3: the game's own save code writes a new game won through levels 1 and 2 (a test file, not
 ##                 the real save): saved at level 3's start; three lives lost on level 3, and the game's own "out of
 ##                 lives" and restart run: the same level from its start, the save unchanged (Sam's check)
+## proof_carry     level 3: a goon's low kicks break the hero's leg on the street; fast-forwarded to Twin Loans' shop,
+##                 the leg is still broken in the boss fight (the robot fighting); the twins put down, and the game's
+##                 own next-level start brings level 4: the leg fresh, the walk back to full speed (Sam's check)
 ## proof_food      level 5's door: a goon's punches take the hero's health down, he walks over the mints: health back up
 ## proof_leg       level 3's street: the hero walks a second on sound legs, a goon's low kicks break his lead leg, he walks
 ##                 a second again on the same press: both speeds measured on screen (Sam's check: the limp, compared)
@@ -47,7 +50,7 @@ extends RefCounted
 ## (The boss proofs start their boss part-worn where a whole fight would run to many pages: said so on screen.)
 
 const NAMES := ["proof_headbutt", "proof_doorman", "proof_dancer", "proof_enforcer", "proof_lookout", "proof_grabber",
-	"proof_swap", "proof_leg", "proof_start", "proof_food", "proof_save", "proof_shove", "proof_climb", "proof_escape", "proof_coach", "proof_chrome", "proof_crane", "proof_static",
+	"proof_swap", "proof_leg", "proof_start", "proof_food", "proof_save", "proof_carry", "proof_shove", "proof_climb", "proof_escape", "proof_coach", "proof_chrome", "proof_crane", "proof_static",
 	"proof_rook", "proof_ropes", "proof_cab", "proof_gap", "proof_bag", "proof_above", "proof_signs", "proof_salon", "proof_ring"]
 const HeroBot := preload("res://scripts/sim/hero_bot.gd")
 const StreetWorld := preload("res://scripts/sim/street_world.gd")
@@ -99,6 +102,15 @@ func setup(level) -> void:
 			foe = _bring(level, "grabber", h.x + 220.0)
 		"proof_start":
 			zoom = 1.0
+		"proof_carry":
+			zoom = 1.0
+			if data.get("phase", "") == "":
+				data["phase"] = "street"
+				foe = _bring(level, "glow_punk", h.x + 95.0)
+			else:  # main.gd started the next level (its own start, as between journeys): a new body
+				data["phase"] = "next"
+				data["next_from"] = tick
+				foe = {}
 		"proof_save":
 			lets_restart = true
 			zoom = 1.0
@@ -747,6 +759,58 @@ func inputs(level) -> Dictionary:
 					f._enter("punch")  # the goon's own punch, through the game's fight code
 			if tick > 3000 and ended < 0:
 				_end("(no restart came: the proof failed)")
+		"proof_carry":
+			match data["phase"]:
+				"street":
+					if tick == 5:
+						_start("level 3's street: a goon's low kicks at the hero's lead leg")
+					if tick >= 10 and (tick - 10) % 30 == 0 and not h.limping() and f.state in ["idle", "walk"]:
+						f.x = h.x + 95.0
+						f.facing = -1
+						f.attack_serial += 1
+						f._enter("kick")  # the goon's own low kick, through the game's fight code
+					for ev in evs:
+						if ev.get("attacker") == f and ev.get("target") == h:
+							_say("his low kick: %s; the lead leg %s (%.1f pain)" % [ev["result"].to_upper(),
+								["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("leg_f")], h.pain["leg_f"]])
+					if h.limping() and not data.has("broke"):
+						data["broke"] = tick
+					if data.has("broke") and tick == data["broke"] + 40:
+						f.health = 0.0
+						f._enter("ko")
+						level._go_to(3, 150.0)  # (fast-forwarded by the proof: the rest of level 3 skipped) into the boss's shop
+						data["phase"] = "boss"
+						data["boss_from"] = tick
+						bot = HeroBot.new(h, 2)
+						_say("fast-forwarded to Twin Loans' shop, the boss fight: his lead leg is still %s (%.1f pain)" % [
+							["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("leg_f")], h.pain["leg_f"]])
+				"boss":
+					bot.me = h
+					bot.goal = level.next_door()
+					inp = bot.think(level.standing())
+					if tick == data["boss_from"] + 120:
+						_say("in the boss fight, the robot playing him: still BROKEN, still limping (%s)" % str(h.limping()))
+					if tick == data["boss_from"] + 240:
+						for e in level.enemies:
+							if e["boss"]:
+								e["f"].health = 0.0
+								e["f"]._enter("ko")
+						_say("the twins put down (set by the proof: the end of the fight fast-forwarded); level 3 won")
+					if level.won and next_level == "" and not data.has("asked"):
+						data["asked"] = true
+						next_level = "res://levels/level4.json"  # the game's own next-level start (main.gd), as after any win
+				"next":
+					if tick == data["next_from"] + 1:
+						_say("level 4 starts (the game's own start of the next journey): his lead leg %s (%.1f pain)" % [
+							["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("leg_f")], h.pain["leg_f"]])
+						data["x0"] = h.x
+					if tick > data["next_from"] + 1 and tick <= data["next_from"] + 61:
+						inp["mx"] = 1.0
+					if tick == data["next_from"] + 62:
+						_end("healed between journeys: lead leg %s, %.1f pain; he walks %.0f px in a second, %.2f px a frame (full speed: 4.00)" % [
+							["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("leg_f")], h.pain["leg_f"], h.x - data["x0"], (h.x - data["x0"]) / 60.0])
+			if tick > 1500 and ended < 0:
+				_end("(the proof ran out of time)")
 		"proof_start":
 			if tick == 5:
 				_start("%s starts: lives %d, health %.0f of %.0f" % [level.data.get("name", ""), level.lives, h.health, h.max_health])
@@ -1056,6 +1120,9 @@ func overlay(level) -> String:
 	if name in ["proof_start", "proof_food"]:
 		line += "\nlives: %d  ·  health %.1f of %.0f%s" % [level.lives, h.health, h.max_health,
 			"  ·  before the mints %.1f, after %.1f" % [data["before"], data["after"]] if data.has("after") else ""]
+	if name == "proof_carry":
+		line += "\n%s  ·  hero's lead leg: %s (%.1f pain)  ·  limping: %s  ·  health %.1f" % [level.data.get("name", ""),
+			["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("leg_f")], h.pain["leg_f"], "YES" if h.limping() else "no", h.health]
 	if name == "proof_leg":
 		line += "\nhero's lead leg: %s (%.1f pain; broken at %.0f)  ·  walking: sound %s  ·  broken %s" % [
 			["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("leg_f")], h.pain["leg_f"], h.tune["pain_broken"],
