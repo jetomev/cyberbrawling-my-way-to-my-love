@@ -703,6 +703,20 @@ func inputs(level) -> Dictionary:
 				if r == "swapped" and not data.has("swapped"):
 					data["swapped"] = tick
 					_say("crossed: they've SWAPPED places (%d frames, %.1f s)" % [tick - data["crossing"], (tick - data["crossing"]) / 60.0])
+			if data.has("opener") and ended < 0:  # each blow of their opening numbered as it starts (Sam's check: which
+				# brother throws the third, and from where, after the crossing)
+				for b in [foe, other]:
+					var ph: String = b["f"].attack_phase()
+					var key: String = "phase_" + b["kind"]
+					if ph == "startup" and data.get(key, "") != "startup" and data.get("blows", []).size() < 3:
+						var mate: Dictionary = other if b == foe else foe
+						var side: String = "left" if b["f"].x < mate["f"].x else "right"
+						var blow := {"n": data.get("blows", []).size() + 1, "who": "short" if b["kind"] == "twin_short" else "tall",
+							"x": b["f"].x, "side": side, "after_swap": data.has("swapped"), "tick": tick, "move": b["f"].state}
+						data["blows"] = data.get("blows", []) + [blow]
+						_say("BLOW %d (%s): the %s brother, from x %.0f, on the %s of his brother, %s the swap" % [blow["n"],
+							blow["move"], blow["who"], blow["x"], side, "AFTER" if blow["after_swap"] else "before"])
+					data[key] = ph
 			if data.has("swapped") and ended < 0:
 				var w: Dictionary = data["opener"]
 				if w["brain"].plan.is_empty() and w["f"].attack_phase() == "" and not data.has("over"):
@@ -905,6 +919,9 @@ func overlay(level) -> String:
 		line += "  ·  skates: %s" % ("ON (too quick for slow weapons)" if f.too_quick else "OFF")
 	if name == "proof_swap" and not other.is_empty():
 		line += "\n%s: x %.0f  ·  %s: x %.0f  ·  the hero at x %.0f" % [foe["kind"], foe["f"].x, other["kind"], other["f"].x, h.x]
+		for b in data.get("blows", []):  # the opening's blows, numbered, kept on screen once thrown
+			line += "\nBLOW %d: %s, the %s brother from x %.0f (%s of his brother), %s the swap, frame %d" % [b["n"], b["move"],
+				b["who"], b["x"], b["side"], "AFTER" if b["after_swap"] else "before", b["tick"]]
 	if name == "proof_lookout":
 		var called: Array = level.enemies.filter(func(e): return e["kind"] == "glow_punk")
 		line += "  ·  called: %d, nearest %s px off" % [called.size(), str(int(called.map(func(e): return absf(e["f"].x - h.x)).min())) if not called.is_empty() else "-"]

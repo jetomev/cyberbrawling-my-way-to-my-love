@@ -2,6 +2,7 @@
 # The testers' controlled trials, recorded (their ask, 2026-11-03): each a short scripted clip where one thing happens
 # on purpose with its numbers on screen (game/scripts/present/trials.gd). Javier & Claude. Fenced and timed.
 # Usage: scripts/trials.sh OUT_DIR      (writes OUT_DIR/trials/<name>.mp4 and <name>.txt, what happened and when)
+#        ONLY="proof_swap" scripts/trials.sh OUT_DIR   (just the ones named)
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$1/trials"
@@ -38,6 +39,8 @@ for T in combo_edge injuries broken_arm weapon_wear weapons disarm counter dizzy
   fi
   NAME="$T"
   [ -n "$SEED" ] && NAME="$T-${L##*/}-seed$SEED"
+  # ONLY="proof_swap trial2 ..." runs just those (a proof re-made for the testers without the whole set)
+  if [ -n "${ONLY:-}" ] && [[ " $ONLY " != *" $T "* ]] && [[ " $ONLY " != *" $NAME "* ]]; then continue; fi
   TMP="$ROOT/scratch/trial-$NAME.$$"
   mkdir -p "$TMP"
   timeout "$LIMIT" "$ROOT/scripts/capped.sh" godot --path "$ROOT/game" --write-movie "$TMP/f.png" --fixed-fps 60 \
