@@ -18,6 +18,8 @@ extends RefCounted
 ## proof_carry     level 3: a goon's low kicks break the hero's leg on the street; fast-forwarded to Twin Loans' shop,
 ##                 the leg is still broken in the boss fight (the robot fighting); the twins put down, and the game's
 ##                 own next-level start brings level 4: the leg fresh, the walk back to full speed (Sam's check)
+## proof_arm       level 3's street, the wrench in hand: P swings it at a Wrench Mechanic; then he blocks the
+##                 Mechanic's own wrench swings until his lead arm breaks; the same P now: a jab, not a swing (Sam's check)
 ## proof_food      level 5's door: a goon's punches take the hero's health down, he walks over the mints: health back up
 ## proof_leg       level 3's street: the hero walks a second on sound legs, a goon's low kicks break his lead leg, he walks
 ##                 a second again on the same press: both speeds measured on screen (Sam's check: the limp, compared)
@@ -50,7 +52,7 @@ extends RefCounted
 ## (The boss proofs start their boss part-worn where a whole fight would run to many pages: said so on screen.)
 
 const NAMES := ["proof_headbutt", "proof_doorman", "proof_dancer", "proof_enforcer", "proof_lookout", "proof_grabber",
-	"proof_swap", "proof_leg", "proof_start", "proof_food", "proof_save", "proof_carry", "proof_shove", "proof_climb", "proof_escape", "proof_coach", "proof_chrome", "proof_crane", "proof_static",
+	"proof_swap", "proof_leg", "proof_start", "proof_food", "proof_save", "proof_carry", "proof_arm", "proof_shove", "proof_climb", "proof_escape", "proof_coach", "proof_chrome", "proof_crane", "proof_static",
 	"proof_rook", "proof_ropes", "proof_cab", "proof_gap", "proof_bag", "proof_above", "proof_signs", "proof_salon", "proof_ring"]
 const HeroBot := preload("res://scripts/sim/hero_bot.gd")
 const StreetWorld := preload("res://scripts/sim/street_world.gd")
@@ -102,6 +104,12 @@ func setup(level) -> void:
 			foe = _bring(level, "grabber", h.x + 220.0)
 		"proof_start":
 			zoom = 1.0
+		"proof_arm":
+			zoom = 1.3
+			foe = _bring(level, "wrench_mechanic", h.x + 110.0)
+			foe["f"].max_health = 60.0  # (set by the proof: he lasts the whole proof)
+			foe["f"].health = 60.0
+			h.facing = 1
 		"proof_carry":
 			zoom = 1.0
 			if data.get("phase", "") == "":
@@ -811,6 +819,43 @@ func inputs(level) -> Dictionary:
 							["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("leg_f")], h.pain["leg_f"], h.x - data["x0"], (h.x - data["x0"]) / 60.0])
 			if tick > 1500 and ended < 0:
 				_end("(the proof ran out of time)")
+		"proof_arm":
+			if tick == 5:
+				_start("level 3's street, the wrench in his hand, his lead arm sound: P")
+			if tick == 6:
+				inp["punch"] = true
+			for ev in evs:
+				if ev.get("attacker") == h and ev.get("target") == f:
+					var hp_was: float = data.get("foe_hp", 60.0)
+					_say("his P: a %s, %s (%.1f off the Mechanic)%s" % [ev.get("move", "").to_upper(), ev["result"].to_upper(),
+						hp_was - f.health, " with the wrench still in his hand" if h.weapon != "" else ""])
+					if data.has("broke") and not data.has("after"):
+						data["after"] = tick
+					elif not data.has("broke"):
+						data["before_move"] = ev.get("move", "")
+				if ev.get("attacker") == f and ev.get("target") == h and ev["result"] in ["blocked", "perfect"]:
+					_say("the Mechanic's wrench on his guard: %s; his lead arm %s (%.1f pain)" % [ev["result"].to_upper(),
+						["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("arm_f")], h.pain["arm_f"]])
+			data["foe_hp"] = f.health
+			if tick >= 60 and not h.broken("arm_f"):
+				inp["block"] = true  # he holds his guard up (the Mechanic's own swings land on it)
+				if (tick - 60) % 30 == 0 and f.state in ["idle", "walk"]:
+					f.x = h.x + 110.0
+					f.facing = -1
+					f.attack_serial += 1
+					f._enter("swing")  # the Mechanic's own wrench swing, through the game's fight code
+			if h.broken("arm_f") and not data.has("broke"):
+				data["broke"] = tick
+				_say("his lead arm is BROKEN; he still holds the wrench (%s)" % h.weapon)
+			if data.has("broke") and tick == data["broke"] + 40:
+				f.x = h.x + 110.0
+				_say("the same press, P, with the broken arm")
+			if data.has("broke") and tick == data["broke"] + 41:
+				inp["punch"] = true
+			if data.has("after") and tick == data["after"] + 30:
+				_end("before: P swung the wrench; with the arm broken: P throws a JAB, the wrench stays in his hand, unswung")
+			if tick > 1500 and ended < 0:
+				_end("(the proof ran out of time)")
 		"proof_start":
 			if tick == 5:
 				_start("%s starts: lives %d, health %.0f of %.0f" % [level.data.get("name", ""), level.lives, h.health, h.max_health])
@@ -1120,6 +1165,10 @@ func overlay(level) -> String:
 	if name in ["proof_start", "proof_food"]:
 		line += "\nlives: %d  ·  health %.1f of %.0f%s" % [level.lives, h.health, h.max_health,
 			"  ·  before the mints %.1f, after %.1f" % [data["before"], data["after"]] if data.has("after") else ""]
+	if name == "proof_arm":
+		line += "\nhero's lead arm: %s (%.1f pain; broken at %.0f)  ·  in his hand: %s" % [
+			["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("arm_f")], h.pain["arm_f"], h.tune["pain_broken"],
+			h.weapon if h.weapon != "" else "nothing"]
 	if name == "proof_carry":
 		line += "\n%s  ·  hero's lead leg: %s (%.1f pain)  ·  limping: %s  ·  health %.1f" % [level.data.get("name", ""),
 			["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("leg_f")], h.pain["leg_f"], "YES" if h.limping() else "no", h.health]
