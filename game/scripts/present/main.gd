@@ -100,6 +100,8 @@ var dummy_view
 var trial_label: Label
 var layer_was := {}
 var progress = null  # played from the title: the game's order and its save (sim/progress.gd)
+var save_bot := false  # --save <file> --bot: the robot plays on from that save through the story (the testers' proof)
+var boot_seed := 1
 var title_label: Label
 var title_options := []
 var title_choice := 0
@@ -151,13 +153,18 @@ func _ready() -> void:
 		var li := args.find("--level")  # --level <file>: play another layout (the team's, a test one)
 		if li >= 0 and li + 1 < args.size():
 			file = args[li + 1]
-		if not "--bot" in args and li < 0:
-			progress = Progress.new()  # the full game: the title, a hero, the levels in order, the save
+		var sv := args.find("--save")  # --save <file>: the full game from that save (a test one, never the real save):
+		# with --bot, the robot plays on from its level through the story to the end (the testers' proof of the rescue)
+		if (not "--bot" in args and li < 0) or (sv >= 0 and sv + 1 < args.size()):
+			progress = Progress.new(args[sv + 1]) if sv >= 0 and sv + 1 < args.size() else Progress.new()  # the full game:
+			# the title, a hero, the levels in order, the save
 			if progress.has_save():
 				file = progress.level_file()
+			save_bot = sv >= 0 and "--bot" in args
 		var si := args.find("--seed")  # --seed <n>: which run the bot plays (2 by default: one it wins on level 1)
 		var run_seed: int = int(args[si + 1]) if si >= 0 and si + 1 < args.size() else (2 if "--bot" in args else 1)
 		level = Level.new(Level.load_data(file), tune, run_seed)
+		boot_seed = run_seed
 		world = level.world
 		var sc := args.find("--scene")
 		if sc >= 0 and sc + 1 < args.size():
@@ -196,7 +203,11 @@ func _ready() -> void:
 	flying_view.z_index = 600
 	flying_view.draw.connect(_draw_flying)
 	add_child(flying_view)
-	if progress != null:
+	if progress != null and save_bot:
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(STORY_FILE))  # (the story, as the title would load it)
+		story = parsed if parsed is Dictionary else {}
+		_start_level(progress.level_file(), progress.hero, boot_seed)  # (straight in: no title for the robot)
+	elif progress != null:
 		_show_title()
 	if trial_name != "":
 		_start_trial(trial_name)
@@ -307,8 +318,9 @@ func _play_level() -> void:
 			ended_for = 0
 			if bot != null:
 				print("LEVEL %s at tick %d, lives %d" % ["WON" if level.won else "LOST", level.tick, level.lives])
-				get_tree().quit()
-				return
+				if progress == null or level.lost:
+					get_tree().quit()
+					return  # (from a --save, a win plays on: the story, the ending)
 			if progress != null and progress.mode == "rush":
 				_after_rush_fight()
 				return
@@ -692,16 +704,21 @@ func _after_pages() -> void:
 		title_label.visible = false
 		_start_level(progress.level_file(), progress.hero)
 	else:
+		if save_bot:
+			print("ENDING DONE: the story played to its end, the %s" % progress.hero)
+			progress.forget()
+			get_tree().quit()
+			return
 		progress.forget()
 		_show_title()
 
 
 ## A level from its file, fresh: the hero as chosen, at full health with no pain (it heals between levels).
-func _start_level(file: String, who: String) -> void:
+func _start_level(file: String, who: String, run_seed := 1) -> void:
 	if progress != null and progress.mode == "rush":
 		level = BossRush.start(progress.level, rush_carry, tune, 1)  # the boss rush: the next boss, in his room
 	else:
-		level = Level.new(Level.load_data(file), tune, 1)
+		level = Level.new(Level.load_data(file), tune, run_seed)
 	if progress != null:
 		level.harder = progress.mode == "harder"
 		level.helper = progress.helper
