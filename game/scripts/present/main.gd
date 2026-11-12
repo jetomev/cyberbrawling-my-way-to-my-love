@@ -288,11 +288,14 @@ func _play_level() -> void:
 		offer_choice = 0
 		_show_screen("offer")
 		return
-	if (level.won or level.lost) and scene != null:
+	if (level.won or level.lost) and scene != null and not (level.lost and scene.get("lets_restart")):
 		scene.inputs(level)  # a scripted scene sees its ending (its last events, the win) and ends; no restart
+		# (unless it's the proof of the restart itself: it lets the game's own "out of lives" and restart run)
 		_play_scene()
 		return
 	if level.won or level.lost:
+		if scene != null and scene.has_method("while_ended"):
+			scene.while_ended(level)  # (the proof of the restart: its frame count keeps step with the clip)
 		ended_for += 1
 		if ended_for == 1:
 			var lines: Array = story.get("out_of_lives", ["Out of lives: the level starts again."])

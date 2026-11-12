@@ -12,6 +12,9 @@ extends RefCounted
 ## proof_grabber   the bear hug through the hero's guard, three quick punches, free, the Grabber off balance
 ## proof_swap      Twin Loans' whole combo: it starts, they swap places halfway, it ends (each blow numbered on screen)
 ## proof_start     a level's first frames: three lives and full health at its start (Sam's check; one run per level)
+## proof_save      level 3: the game's own save code writes a new game won through levels 1 and 2 (a test file, not
+##                 the real save): saved at level 3's start; three lives lost on level 3, and the game's own "out of
+##                 lives" and restart run: the same level from its start, the save unchanged (Sam's check)
 ## proof_food      level 5's door: a goon's punches take the hero's health down, he walks over the mints: health back up
 ## proof_leg       level 3's street: the hero walks a second on sound legs, a goon's low kicks break his lead leg, he walks
 ##                 a second again on the same press: both speeds measured on screen (Sam's check: the limp, compared)
@@ -44,7 +47,7 @@ extends RefCounted
 ## (The boss proofs start their boss part-worn where a whole fight would run to many pages: said so on screen.)
 
 const NAMES := ["proof_headbutt", "proof_doorman", "proof_dancer", "proof_enforcer", "proof_lookout", "proof_grabber",
-	"proof_swap", "proof_leg", "proof_start", "proof_food", "proof_shove", "proof_climb", "proof_escape", "proof_coach", "proof_chrome", "proof_crane", "proof_static",
+	"proof_swap", "proof_leg", "proof_start", "proof_food", "proof_save", "proof_shove", "proof_climb", "proof_escape", "proof_coach", "proof_chrome", "proof_crane", "proof_static",
 	"proof_rook", "proof_ropes", "proof_cab", "proof_gap", "proof_bag", "proof_above", "proof_signs", "proof_salon", "proof_ring"]
 const HeroBot := preload("res://scripts/sim/hero_bot.gd")
 const StreetWorld := preload("res://scripts/sim/street_world.gd")
@@ -64,6 +67,9 @@ var started := -1
 var ended := -1
 var seen_tick := -1
 var data := {}
+var lets_restart := false  # (proof_save: main.gd lets the game's own restart run instead of ending the scene there)
+const Progress := preload("res://scripts/sim/progress.gd")
+const PROOF_SAVE := "user://proof-save-test.json"  # (never the real save, user://save.json)
 var bot = null
 
 
@@ -93,6 +99,17 @@ func setup(level) -> void:
 			foe = _bring(level, "grabber", h.x + 220.0)
 		"proof_start":
 			zoom = 1.0
+		"proof_save":
+			lets_restart = true
+			zoom = 1.0
+			var p = Progress.new(PROOF_SAVE)
+			p.new_game("man")
+			p.level_won()  # level 1 won: saved at level 2's start
+			p.level_won()  # level 2 won: saved at level 3's start
+			data["save_at_start"] = FileAccess.get_file_as_string(PROOF_SAVE)
+			data["level_name"] = level.data.get("name", "")
+			data["lives"] = level.lives
+			foe = _bring(level, "glow_punk", h.x + 95.0)
 		"proof_food":
 			h.x = 450.0
 			foe = _bring(level, "glow_punk", h.x + 95.0)
@@ -279,6 +296,14 @@ func _say(t: String) -> void:
 	note = t
 	note_left = 120
 	history.append("frame %d: %s" % [tick, t])
+
+
+## A frame of the game's own "out of lives" screen (proof_save lets it run): counted, and the moment named once.
+func while_ended(level) -> void:
+	tick += 1
+	if not data.has("out"):
+		data["out"] = tick
+		_say("a life lost: lives %d: OUT OF LIVES, the game's own screen (nothing scripted from here)" % level.lives)
 
 
 ## This frame's input for the hero, and what the proof's enemy is let do.
@@ -697,6 +722,31 @@ func inputs(level) -> Dictionary:
 				_end("the Grabber's off balance (stagger)")
 			if tick > 300 and ended < 0:
 				_end("(the proof ran out of time)")
+		"proof_save":
+			if tick == 5:
+				_start("a new game: levels 1 and 2 won; the game saved at level 3's start: %s" % data["save_at_start"])
+				data["lives"] = level.lives
+			if not data.has("again"):
+				if level.lives > data["lives"]:  # back to three: the game ran its "out of lives" and restarted the level
+					data["again"] = tick
+					data["save_after"] = FileAccess.get_file_as_string(PROOF_SAVE)
+					DirAccess.remove_absolute(ProjectSettings.globalize_path(PROOF_SAVE))  # (the test file gone)
+					_end("the same level again from its start: %s, lives %d, health %.0f, the hero at x %.0f; the save still: %s" % [
+						level.data.get("name", ""), level.lives, h.health, h.x, data["save_after"]])
+				elif level.lives < data["lives"]:
+					data["lives"] = level.lives
+					_say("a life lost: lives %d" % level.lives)
+				if not data.has("again") and h.state in ["idle", "walk"] and data.get("set_for", -1) != level.lives:
+					data["set_for"] = level.lives
+					h.health = 1.0  # (set by the proof: one point left, so a single real punch ends this life)
+					_say("lives %d: his health set to 1 by the proof; the goon's next punch ends this life" % level.lives)
+				if not data.has("again") and not f.defeated() and f.state in ["idle", "walk"] and h.hittable() and (tick - 5) % 30 == 0:
+					f.x = h.x + 95.0
+					f.facing = -1
+					f.attack_serial += 1
+					f._enter("punch")  # the goon's own punch, through the game's fight code
+			if tick > 3000 and ended < 0:
+				_end("(no restart came: the proof failed)")
 		"proof_start":
 			if tick == 5:
 				_start("%s starts: lives %d, health %.0f of %.0f" % [level.data.get("name", ""), level.lives, h.health, h.max_health])
@@ -1000,6 +1050,9 @@ func overlay(level) -> String:
 			", weapon %s" % f.weapon if f.weapon != "" else ""]
 	if name == "proof_dancer" and f != null:
 		line += "  ·  skates: %s" % ("ON (too quick for slow weapons)" if f.too_quick else "OFF")
+	if name == "proof_save":
+		line += "\n%s  ·  lives: %d  ·  health %.1f of %.0f\nthe save file (written at level 3's start): %s" % [
+			level.data.get("name", ""), level.lives, h.health, h.max_health, data.get("save_at_start", "")]
 	if name in ["proof_start", "proof_food"]:
 		line += "\nlives: %d  ·  health %.1f of %.0f%s" % [level.lives, h.health, h.max_health,
 			"  ·  before the mints %.1f, after %.1f" % [data["before"], data["after"]] if data.has("after") else ""]
