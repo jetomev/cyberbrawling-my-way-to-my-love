@@ -10,7 +10,9 @@ extends RefCounted
 ## proof_enforcer  the jab caught on his blade, and his cut straight back
 ## proof_lookout   the lookout whistles, and the two goons he calls walk in to the hero
 ## proof_grabber   the bear hug through the hero's guard, three quick punches, free, the Grabber off balance
-## proof_swap      Twin Loans' whole combo: it starts, they swap places halfway, it ends
+## proof_swap      Twin Loans' whole combo: it starts, they swap places halfway, it ends (each blow numbered on screen)
+## proof_leg       level 3's street: the hero walks a second on sound legs, a goon's low kicks break his lead leg, he walks
+##                 a second again on the same press: both speeds measured on screen (Sam's check: the limp, compared)
 ## proof_shove     a push kick on the stairs: the enemy tumbles to the foot and lies there
 ## proof_climb     a Twin Loans brother shoved down the stairs, climbing all the way back up (slowly)
 ## proof_escape    the hero walks down the flight and off its foot, back onto the street
@@ -40,7 +42,7 @@ extends RefCounted
 ## (The boss proofs start their boss part-worn where a whole fight would run to many pages: said so on screen.)
 
 const NAMES := ["proof_headbutt", "proof_doorman", "proof_dancer", "proof_enforcer", "proof_lookout", "proof_grabber",
-	"proof_swap", "proof_shove", "proof_climb", "proof_escape", "proof_coach", "proof_chrome", "proof_crane", "proof_static",
+	"proof_swap", "proof_leg", "proof_shove", "proof_climb", "proof_escape", "proof_coach", "proof_chrome", "proof_crane", "proof_static",
 	"proof_rook", "proof_ropes", "proof_cab", "proof_gap", "proof_bag", "proof_above", "proof_signs", "proof_salon", "proof_ring"]
 const HeroBot := preload("res://scripts/sim/hero_bot.gd")
 const StreetWorld := preload("res://scripts/sim/street_world.gd")
@@ -87,6 +89,9 @@ func setup(level) -> void:
 			zoom = 1.0
 		"proof_grabber":
 			foe = _bring(level, "grabber", h.x + 220.0)
+		"proof_leg":
+			foe = _bring(level, "glow_punk", h.x + 700.0)
+			zoom = 1.3
 		"proof_swap":
 			# level 3's own Twin Loans shop, the hero in at the door, the bot playing him and rushing in (the testers: a
 			# real fight); the brothers open with their swap (the team's third ruling)
@@ -684,6 +689,43 @@ func inputs(level) -> Dictionary:
 				_end("the Grabber's off balance (stagger)")
 			if tick > 300 and ended < 0:
 				_end("(the proof ran out of time)")
+		"proof_leg":
+			# the same press both times: right arrow held one second (60 frames), the distance measured
+			if tick == 9:
+				_start("the hero walks one second on sound legs (the right arrow held)")
+				data["x0"] = h.x
+			if tick >= 10 and tick < 70:
+				inp["mx"] = 1.0
+			if tick == 70:
+				data["sound"] = (h.x - data["x0"]) / 60.0
+				_say("sound legs: %.0f px in a second, %.2f px a frame" % [h.x - data["x0"], data["sound"]])
+				f.x = h.x + 70.0
+				f.facing = -1
+			if tick >= 90 and (tick - 90) % 30 == 0 and not h.limping() and f.state in ["idle", "walk"]:
+				f.x = h.x + 95.0  # (back in reach: each kick knocks the hero a step back)
+				f.facing = -1
+				f.attack_serial += 1  # (a new blow, as a press starts one)
+				f._enter("kick")  # the goon's own low kick, landing through the game's fight code (no script on the blow)
+			for ev in evs:
+				if ev.get("attacker") == f and ev.get("target") == h:
+					_say("his low kick: %s; the hero's lead leg now %s (%.1f pain)" % [ev["result"].to_upper(),
+						["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("leg_f")], h.pain["leg_f"]])
+			if h.limping() and not data.has("broke"):
+				data["broke"] = tick
+				_say("his lead leg is BROKEN")
+			if data.has("broke") and tick == data["broke"] + 1:
+				f.x = h.x + 700.0  # the goon walks off: the street ahead clear for the second walk
+			if data.has("broke") and tick == data["broke"] + 40:
+				data["x1"] = h.x
+				_say("the same press again: right arrow held one second, on the broken leg")
+			if data.has("x1") and tick > data["broke"] + 40 and tick <= data["broke"] + 100:
+				inp["mx"] = 1.0
+			if data.has("x1") and tick == data["broke"] + 101:
+				data["limp"] = (h.x - data["x1"]) / 60.0
+				_end("broken leg: %.0f px in a second, %.2f px a frame: %.0f%% of his sound-leg speed (the game's limp: %.0f%%)" % [
+					h.x - data["x1"], data["limp"], 100.0 * data["limp"] / maxf(0.01, data["sound"]), h.tune["limp"] * 100.0])
+			if tick > 900 and ended < 0:
+				_end("(the leg never broke: the proof failed)")
 		"proof_swap":
 			# the opening: from the frame the hero walks in to the hero's first blow landing after their opening combo
 			bot.me = h
@@ -917,6 +959,10 @@ func overlay(level) -> String:
 			", weapon %s" % f.weapon if f.weapon != "" else ""]
 	if name == "proof_dancer" and f != null:
 		line += "  ·  skates: %s" % ("ON (too quick for slow weapons)" if f.too_quick else "OFF")
+	if name == "proof_leg":
+		line += "\nhero's lead leg: %s (%.1f pain; broken at %.0f)  ·  walking: sound %s  ·  broken %s" % [
+			["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("leg_f")], h.pain["leg_f"], h.tune["pain_broken"],
+			"%.2f px/frame" % data["sound"] if data.has("sound") else "-", "%.2f px/frame" % data["limp"] if data.has("limp") else "-"]
 	if name == "proof_swap" and not other.is_empty():
 		line += "\n%s: x %.0f  ·  %s: x %.0f  ·  the hero at x %.0f" % [foe["kind"], foe["f"].x, other["kind"], other["f"].x, h.x]
 		for b in data.get("blows", []):  # the opening's blows, numbered, kept on screen once thrown
