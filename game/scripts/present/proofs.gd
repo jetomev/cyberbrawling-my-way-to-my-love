@@ -985,13 +985,16 @@ func inputs(level) -> Dictionary:
 			bot.me = h
 			bot.goal = level.next_door()
 			inp = bot.think(level.standing())
+			if data.has("opener") and not data.has("over"):
+				inp = {}  # he stands and takes their opening (no block: a perfect block stops a combo, and the robot's own
+				# perfect block on the second blow had cut it short: Pippin's call, 11-12, the third blow is the finisher)
 			if tick == 2:
 				_start("the hero walks into Twin Loans' shop, the robot playing him and going straight for them")
 			for ev in evs:
 				var r: String = ev.get("result", "")
 				if r == "opening":
 					data["opener"] = foe if ev.get("target") == foe["f"] else other
-					_say("they OPEN: the %s brother starts his combo (nothing rocks him till they've swapped)" % [
+					_say("they OPEN: the %s brother starts his combo (nothing rocks him till they've swapped); the hero stands and takes it" % [
 						"short" if data["opener"]["kind"] == "twin_short" else "tall"])
 				if r == "swap" and not data.has("crossing"):
 					data["crossing"] = tick
@@ -999,6 +1002,16 @@ func inputs(level) -> Dictionary:
 				if r == "swapped" and not data.has("swapped"):
 					data["swapped"] = tick
 					_say("crossed: they've SWAPPED places (%d frames, %.1f s)" % [tick - data["crossing"], (tick - data["crossing"]) / 60.0])
+			if data.has("blows") and not data["blows"][-1].has("result"):  # and whether each lands (Sam: "whether it lands there")
+				var b: Dictionary = data["blows"][-1]
+				var by = foe["f"] if b["who"] == ("short" if foe["kind"] == "twin_short" else "tall") else other["f"]
+				for ev in evs:
+					if ev.get("attacker") == by and ev.get("target") == h and not b.has("result"):
+						b["result"] = ev.get("result", "")
+						_say("BLOW %d (%s) LANDS: %s, on the hero at x %.0f" % [b["n"], ev.get("move", ""), b["result"].to_upper(), h.x])
+				if not b.has("result") and tick > b["tick"] + 3 and by.attack_phase() == "":
+					b["result"] = "missed"
+					_say("BLOW %d (%s) MISSES: out of reach, %.0f px from the hero" % [b["n"], b["move"], absf(by.x - h.x)])
 			if data.has("opener") and ended < 0:  # each blow of their opening numbered as it starts (Sam's check: which
 				# brother throws the third, and from where, after the crossing)
 				for b in [foe, other]:
@@ -1236,8 +1249,9 @@ func overlay(level) -> String:
 	if name == "proof_swap" and not other.is_empty():
 		line += "\n%s: x %.0f  ·  %s: x %.0f  ·  the hero at x %.0f" % [foe["kind"], foe["f"].x, other["kind"], other["f"].x, h.x]
 		for b in data.get("blows", []):  # the opening's blows, numbered, kept on screen once thrown
-			line += "\nBLOW %d: %s, the %s brother from x %.0f (%s of his brother), %s the swap, frame %d" % [b["n"], b["move"],
-				b["who"], b["x"], b["side"], "AFTER" if b["after_swap"] else "before", b["tick"]]
+			line += "\nBLOW %d: %s, the %s brother from x %.0f (%s of his brother), %s the swap, frame %d%s" % [b["n"], b["move"],
+				b["who"], b["x"], b["side"], "AFTER" if b["after_swap"] else "before", b["tick"],
+				": %s" % b["result"].to_upper() if b.has("result") else ""]
 	if name == "proof_lookout":
 		var called: Array = level.enemies.filter(func(e): return e["kind"] == "glow_punk")
 		line += "  ·  called: %d, nearest %s px off" % [called.size(), str(int(called.map(func(e): return absf(e["f"].x - h.x)).min())) if not called.is_empty() else "-"]

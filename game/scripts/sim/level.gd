@@ -2062,6 +2062,9 @@ func _crossing(e: Dictionary) -> Dictionary:
 			or c["b"]["f"].defeated() or c["t"] > SWAP_TICKS_MAX:
 		_crossed(false)  # (rocked, down, or blocked too long: cut short where they stand)
 		return {}
+	if f.chain != "":  # the combo's window covers the crossing, for the swap only: the third blow is still the finisher
+		# (the power punch from his new side; Pippin's call, 11-12)
+		f.chain_until = maxi(f.chain_until, f.clock + int(f.tune["combo_window_ticks"]))
 	var from: Vector2 = c[mine + "_from"]
 	var to: Vector2 = c[mine + "_to"]
 	var total: float = maxf(1.0, absf(to.x - from.x))
