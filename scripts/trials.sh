@@ -15,7 +15,7 @@ for T in combo_edge injuries broken_arm weapon_wear weapons disarm counter dizzy
     scene:proof_headbutt@tests/levels/open_street scene:proof_doorman@tests/levels/open_street \
     scene:proof_dancer@tests/levels/open_street scene:proof_enforcer@tests/levels/open_street \
     scene:proof_lookout@tests/levels/open_street scene:proof_grabber@tests/levels/open_street \
-    scene:proof_swap@level3 scene:proof_leg@level3 scene:proof_shove@tests/levels/stairs scene:proof_climb@tests/levels/twins \
+    scene:proof_swap@level3 scene:proof_leg@level3 scene:proof_food@level5 scene:proof_start@level1 scene:proof_start@level2 scene:proof_start@level3 scene:proof_start@level4 scene:proof_start@level5 scene:proof_start@level6 scene:proof_start@level7 scene:proof_start@level8 scene:proof_start@level9 scene:proof_start@level10 scene:proof_shove@tests/levels/stairs scene:proof_climb@tests/levels/twins \
     scene:proof_escape@tests/levels/twins scene:proof_coach@coach_gym scene:proof_chrome@chrome_casino \
     scene:proof_crane@crane_docks scene:proof_static@static_plant scene:proof_rook@rook_penthouse scene:proof_ropes@coach_gym scene:proof_cab@crane_docks \
     scene:proof_gap@level4 scene:proof_bag@level4 scene:proof_above@level4 scene:proof_signs@level1 scene:proof_salon@level5 scene:proof_ring@tests/levels/open_street \
@@ -39,6 +39,7 @@ for T in combo_edge injuries broken_arm weapon_wear weapons disarm counter dizzy
   fi
   NAME="$T"
   [ -n "$SEED" ] && NAME="$T-${L##*/}-seed$SEED"
+  [ "$T" = "proof_start" ] && NAME="$T-${L##*/}"  # (one per level: named with it)
   # ONLY="proof_swap trial2 ..." runs just those (a proof re-made for the testers without the whole set)
   if [ -n "${ONLY:-}" ] && [[ " $ONLY " != *" $T "* ]] && [[ " $ONLY " != *" $NAME "* ]]; then continue; fi
   TMP="$ROOT/scratch/trial-$NAME.$$"

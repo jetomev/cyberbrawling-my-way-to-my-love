@@ -11,6 +11,8 @@ extends RefCounted
 ## proof_lookout   the lookout whistles, and the two goons he calls walk in to the hero
 ## proof_grabber   the bear hug through the hero's guard, three quick punches, free, the Grabber off balance
 ## proof_swap      Twin Loans' whole combo: it starts, they swap places halfway, it ends (each blow numbered on screen)
+## proof_start     a level's first frames: three lives and full health at its start (Sam's check; one run per level)
+## proof_food      level 5's door: a goon's punches take the hero's health down, he walks over the mints: health back up
 ## proof_leg       level 3's street: the hero walks a second on sound legs, a goon's low kicks break his lead leg, he walks
 ##                 a second again on the same press: both speeds measured on screen (Sam's check: the limp, compared)
 ## proof_shove     a push kick on the stairs: the enemy tumbles to the foot and lies there
@@ -42,7 +44,7 @@ extends RefCounted
 ## (The boss proofs start their boss part-worn where a whole fight would run to many pages: said so on screen.)
 
 const NAMES := ["proof_headbutt", "proof_doorman", "proof_dancer", "proof_enforcer", "proof_lookout", "proof_grabber",
-	"proof_swap", "proof_leg", "proof_shove", "proof_climb", "proof_escape", "proof_coach", "proof_chrome", "proof_crane", "proof_static",
+	"proof_swap", "proof_leg", "proof_start", "proof_food", "proof_shove", "proof_climb", "proof_escape", "proof_coach", "proof_chrome", "proof_crane", "proof_static",
 	"proof_rook", "proof_ropes", "proof_cab", "proof_gap", "proof_bag", "proof_above", "proof_signs", "proof_salon", "proof_ring"]
 const HeroBot := preload("res://scripts/sim/hero_bot.gd")
 const StreetWorld := preload("res://scripts/sim/street_world.gd")
@@ -89,6 +91,12 @@ func setup(level) -> void:
 			zoom = 1.0
 		"proof_grabber":
 			foe = _bring(level, "grabber", h.x + 220.0)
+		"proof_start":
+			zoom = 1.0
+		"proof_food":
+			h.x = 450.0
+			foe = _bring(level, "glow_punk", h.x + 95.0)
+			h.facing = 1
 		"proof_leg":
 			foe = _bring(level, "glow_punk", h.x + 700.0)
 			zoom = 1.3
@@ -689,6 +697,39 @@ func inputs(level) -> Dictionary:
 				_end("the Grabber's off balance (stagger)")
 			if tick > 300 and ended < 0:
 				_end("(the proof ran out of time)")
+		"proof_start":
+			if tick == 5:
+				_start("%s starts: lives %d, health %.0f of %.0f" % [level.data.get("name", ""), level.lives, h.health, h.max_health])
+			if tick == 60:
+				_end("still the level's start: lives %d, health %.0f of %.0f" % [level.lives, h.health, h.max_health])
+		"proof_food":
+			if tick == 5:
+				_start("the hero by the casino's door, health %.1f of %.0f" % [h.health, h.max_health])
+			if tick >= 10 and (tick - 10) % 30 == 0 and not data.has("hurt") and f.state in ["idle", "walk"]:
+				f.x = h.x + 95.0
+				f.facing = -1
+				f.attack_serial += 1  # (a new blow, as a press starts one)
+				f._enter("punch")  # the goon's own punch, through the game's fight code
+			for ev in evs:
+				if ev.get("attacker") == f and ev.get("target") == h:
+					_say("his punch: %s; the hero's health %.1f" % [ev["result"].to_upper(), h.health])
+			if h.health <= h.max_health - 8.0 and not data.has("hurt"):
+				data["hurt"] = tick
+				f.x = h.x + 900.0  # the goon gone (set by the proof): nothing between him and the mints
+			if data.has("hurt") and tick == data["hurt"] + 30:
+				data["before"] = h.health
+				_say("hurt: health %.1f of %.0f; he walks over the mints by the door" % [h.health, h.max_health])
+			if data.has("before") and not data.has("after"):
+				var mints: Array = level.world.items.filter(func(it): return it["kind"] == "mints")
+				if mints.is_empty():
+					data["after"] = h.health
+					_end("the mints eaten: health %.1f -> %.1f (+%.1f, a quarter of his %.0f)" % [data["before"], h.health,
+						h.health - data["before"], h.max_health])
+				else:
+					inp["mx"] = signf(mints[0]["x"] - h.x)
+					inp["mz"] = signf(mints[0]["z"] - h.z) if absf(mints[0]["z"] - h.z) > 4.0 else 0.0
+			if tick > 900 and ended < 0:
+				_end("(the mints were never eaten: the proof failed)")
 		"proof_leg":
 			# the same press both times: right arrow held one second (60 frames), the distance measured
 			if tick == 9:
@@ -959,6 +1000,9 @@ func overlay(level) -> String:
 			", weapon %s" % f.weapon if f.weapon != "" else ""]
 	if name == "proof_dancer" and f != null:
 		line += "  ·  skates: %s" % ("ON (too quick for slow weapons)" if f.too_quick else "OFF")
+	if name in ["proof_start", "proof_food"]:
+		line += "\nlives: %d  ·  health %.1f of %.0f%s" % [level.lives, h.health, h.max_health,
+			"  ·  before the mints %.1f, after %.1f" % [data["before"], data["after"]] if data.has("after") else ""]
 	if name == "proof_leg":
 		line += "\nhero's lead leg: %s (%.1f pain; broken at %.0f)  ·  walking: sound %s  ·  broken %s" % [
 			["fresh", "bruised", "swollen", "BROKEN"][h.pain_stage("leg_f")], h.pain["leg_f"], h.tune["pain_broken"],
