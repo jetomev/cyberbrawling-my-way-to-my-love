@@ -2250,6 +2250,11 @@ func _arrive(e: Dictionary, at: float, wave_index: int) -> void:
 		enemies[-1]["brain"].dormant_until_within = AMBUSH
 	if e.has("waits_till_down"):  # in plain sight, waiting his turn (the team's level 5: the second Snick at the escalator's top)
 		enemies[-1]["waits_till_down"] = int(e["waits_till_down"])
+	if e.has("waits_for"):  # holds back till the hero's taken that pick-up, or a while has passed (level 7's screen 6: the
+		# Enforcer waits for the first-aid kit to be taken, or about 5 seconds: Pippin's call, 11-12)
+		enemies[-1]["waits_for"] = e["waits_for"]
+		enemies[-1]["waits_until"] = tick + int(e.get("or_ticks", 300))
+		enemies[-1]["brain"].dormant_until_within = 1.0
 	if e.get("arguing", false):  # squaring off with another of his wave, slashing at him, till the hero comes close
 		enemies[-1]["arguing"] = true
 		enemies[-1]["brain"].dormant_until_within = e.get("wake", 420.0)
@@ -2283,6 +2288,14 @@ func _waves() -> void:
 			if int(e.get("after_down", 0)) <= down and kind_down:
 				fl["waiting"].erase(e)
 				_arrive(e, at, fl["active_wave"])
+	for e in enemies:  # one holding back for a pick-up (level 7's Enforcer and the first-aid kit)
+		if e.has("waits_for"):
+			var there: bool = world.items.any(func(it): return it["kind"] == e["waits_for"])
+			if not there or tick >= e["waits_until"] or e["f"].health < e["f"].max_health:
+				e.erase("waits_for")
+				e["brain"].dormant_until_within = 0.0
+			else:
+				e["brain"].dormant_until_within = 1.0
 	# one waiting his turn holds still till that many of his kind in his wave are down, or till he's hit
 	for e in enemies:
 		if e.has("waits_till_down"):

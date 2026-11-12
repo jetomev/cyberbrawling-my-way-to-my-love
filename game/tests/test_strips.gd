@@ -147,3 +147,28 @@ func test_the_snack_machine_gives_one_chocolate_bar_for_a_punch() -> void:
 	l._vending()
 	eq(l.world.items.filter(func(it): return it["kind"] == "chocolates").size(), before + 1, "only the one")
 	check(not m["broken"], "and it never tips over (that's level 5's)")
+
+
+func test_screen_six_enforcer_waits_for_the_first_aid_kit_or_five_seconds() -> void:
+	var l = Level.new(Level.load_data("res://levels/level7.json"), {}, 1)
+	l._spawn("enforcer", l.hero.x + 300.0, l.hero.z)
+	var e = l.enemies[-1]
+	e["waits_for"] = "first_aid"
+	e["waits_until"] = l.tick + 300
+	l.world.drop("first_aid", l.hero.x + 600.0, l.hero.z)
+	for i in 10:
+		l.step({})
+	check(e.has("waits_for") and e["brain"].dormant_until_within > 0.0, "the kit lying there: he holds back")  # (the failing direction)
+	for it in l.world.items.filter(func(x): return x["kind"] == "first_aid"):
+		l.world.items.erase(it)
+	l.step({})
+	check(not e.has("waits_for"), "the kit taken: on he comes")
+	var l2 = Level.new(Level.load_data("res://levels/level7.json"), {}, 1)
+	l2._spawn("enforcer", l2.hero.x + 300.0, l2.hero.z)
+	var e2 = l2.enemies[-1]
+	e2["waits_for"] = "first_aid"
+	e2["waits_until"] = l2.tick + 300
+	l2.world.drop("first_aid", l2.hero.x + 600.0, l2.hero.z)
+	for i in 305:
+		l2.step({})
+	check(not e2.has("waits_for"), "or after about 5 seconds anyway")
