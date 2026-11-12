@@ -172,6 +172,7 @@ const STRIP_SHOCK := 2.0
 const STRIP_STUN := 45
 const TANK_REACH := 140.0  # P P K'd in this close to the water tank, he shorts out
 const TANK_DAMAGE := 3.0
+const STATIC_SHORTS := 2  # twice in the tank and Mr. Static is down (both checkers, for now; the feel lab tunes it)
 const CRANE_EVERY := 300  # the crane swings a container along the floor this often (while it runs)
 const CRANE_WARN := 60  # its warning: the horn and the container showing at the edge of the floor
 const CONTAINER_SPEED := 16.0
@@ -1159,10 +1160,11 @@ func _static_after() -> void:
 			if ev.get("attacker") == hero and ev.get("target") == f and ev["result"] == "hit" and ev.get("move", "") == "push_kick":
 				for o in world.objects:
 					if o["kind"] == "tank" and absf((o["x0"] + o["x1"]) * 0.5 - f.x) < TANK_REACH:
-						f.health = maxf(0.0, f.health - TANK_DAMAGE)
+						e["shorts"] = int(e.get("shorts", 0)) + 1  # twice in the tank and he's down (the team's page, 11-11)
+						f.health = 0.0 if e["shorts"] >= STATIC_SHORTS else maxf(1.0, f.health - TANK_DAMAGE)
 						f.dizzy_left = int(f.tune["dizzy_ticks"])
 						f._enter("ko" if f.health <= 0.0 else "dizzy")
-						events.append({"target": f, "result": "shorts_out", "kind": "shorts_out"})
+						events.append({"target": f, "result": "shorts_out", "kind": "shorts_out", "shorts": e["shorts"]})
 						break
 		var dry: bool = plan["floors"][on].get("dry", []).any(func(r): return hero.x >= r[0] and hero.x <= r[1])
 		if tick < live_until and not e.get("shocked_this", true) and hero.y < 1.0 and hero.on_ground() and hero.hittable() and not dry:
@@ -1826,21 +1828,47 @@ func _strip_wary(e: Dictionary, think: Dictionary) -> Dictionary:
 	return think
 
 
-## Open water tanks below a catwalk (the team's level 7: "push a goon in and he's out"): on a floor with
-## "tanks_knock_out", a push kick landing on a goon by a tank sends him in, out of the fight.
+## Open water tanks below a catwalk (the team's level 7 page, 11-11). The hero never goes in (the rail's a wall for him).
+## A push kick or any knockdown by a tank's rail gap sends a goon splash in. On a floor with "tanks_soak" (level 7) he
+## isn't out: he climbs back up at the far end of the catwalk (the floor's "soak_x"), soaked, at half health, and waits
+## there, staying put until the hero reaches him (level 6's fallen-goon rule); a second splash puts him out. On a floor
+## with "tanks_knock_out" the first splash does (level 4's own trick).
+const SOAKED_HEALTH := 0.5
+## A soaked goon waiting at the far end doesn't hold his wave's lock (else the hero could never reach him).
+func _soaked_away(e: Dictionary) -> bool:
+	return e.get("soaked", false) and e.get("waits_below", false) and not e["gone"]
+
+
 func _tank_push() -> void:
-	if not plan["floors"][on].get("tanks_knock_out", false):
+	var fl: Dictionary = plan["floors"][on]
+	var soak: bool = fl.get("tanks_soak", false)
+	if not soak and not fl.get("tanks_knock_out", false):
 		return
 	for ev in events:
 		var d = ev.get("target")
-		if ev.get("attacker") != hero or ev.get("result", "") != "hit" or ev.get("move", "") != "push_kick" or d == null:
+		if ev.get("attacker") != hero or ev.get("result", "") != "hit" or d == null:
 			continue
-		for o in world.objects:
-			if o["kind"] == "tank" and absf((o["x0"] + o["x1"]) * 0.5 - d.x) < TANK_REACH and not enemies.any(func(e): return e["f"] == d and e["boss"]):
-				d.health = 0.0
-				d._enter("ko")
-				events.append({"target": d, "result": "into_the_tank", "kind": "tank"})
-				break
+		if ev.get("move", "") != "push_kick" and not d.state in ["knockdown", "launch"]:
+			continue
+		var who: Array = enemies.filter(func(e): return e["f"] == d and not e["boss"] and not e["gone"])
+		if who.is_empty() or not world.objects.any(func(o): return o["kind"] == "tank" \
+				and absf((o["x0"] + o["x1"]) * 0.5 - d.x) < TANK_REACH):
+			continue
+		var e: Dictionary = who[0]
+		if soak and not e.get("soaked", false):
+			e["soaked"] = true
+			d.health = maxf(1.0, minf(d.health, d.max_health * SOAKED_HEALTH))
+			d.x = float(fl.get("soak_x", fl["length"] - 150.0))  # out at the far end, dripping
+			d.y = 0.0
+			d.vy = 0.0
+			d._enter("idle")
+			e["waits_below"] = true  # (staying put till the hero comes near: level 6's rule)
+			e.erase("gather_x")
+			events.append({"target": d, "result": "splash", "kind": "tank"})
+		else:
+			d.health = 0.0
+			d._enter("ko")
+			events.append({"target": d, "result": "into_the_tank", "kind": "tank"})
 
 
 ## Twin Loans (the team's roster, level 3's boss): while one brother attacks, the other holds his guard up and waits his
@@ -2150,7 +2178,7 @@ func _waves() -> void:
 	# than MAX_ON_SCREEN standing at once (the rest wait off screen)
 	if fl["active_wave"] >= 0 and not fl["waiting"].is_empty():
 		var at: float = waves[fl["active_wave"]]["at"]
-		var down: int = enemies.filter(func(e): return e["wave"] == fl["active_wave"] and e["f"].defeated()).size()
+		var down: int = enemies.filter(func(e): return e["wave"] == fl["active_wave"] and (e["f"].defeated() or _soaked_away(e))).size()
 		for e in (fl["waiting"] as Array).duplicate():
 			if standing().size() >= MAX_ON_SCREEN:
 				break
@@ -2181,7 +2209,7 @@ func _waves() -> void:
 				world.drop(drop, e["f"].x, e["f"].z, at_y)
 			if e.get("also_drops", "") != "":
 				world.drop(e["also_drops"], e["f"].x + 50.0, e["f"].z, at_y)  # (a boss's second prize: Coach's whistle)
-	if fl["active_wave"] >= 0 and fl["waiting"].is_empty() and not enemies.any(func(e): return e["wave"] == fl["active_wave"] and not e["gone"] and not e["f"].defeated()):
+	if fl["active_wave"] >= 0 and fl["waiting"].is_empty() and not enemies.any(func(e): return e["wave"] == fl["active_wave"] and not e["gone"] and not e["f"].defeated() and not _soaked_away(e)):
 		# a locker that swings open by itself when its wave falls (the team's level 4: food before the Mauler)
 		for op in plan["floors"][on].get("opens", []):
 			if int(op[0]) == fl["active_wave"]:

@@ -1,0 +1,11 @@
+{
+  "name": "a catwalk over a water tank (a test layout): one tank, splashed goons soaked and back at the far end",
+  "floors": [
+    {"name": "catwalk", "length": 4000, "obstacles": [["tank", 1500, 1600, 0, 40, 160, false, 0]], "items": [], "waves": [],
+      "tanks_soak": true, "soak_x": 3700},
+    {"name": "upstairs", "length": 2400, "obstacles": [], "items": [], "waves": []}
+  ],
+  "links": [],
+  "switches": [],
+  "boss": {"floor": 1, "x": 2000, "kind": "boss", "health": 40}
+}

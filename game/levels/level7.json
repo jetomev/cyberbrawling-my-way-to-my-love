@@ -169,7 +169,8 @@
           "hint": "Push kick (P P K) a goon by a tank: he's in, and out."
         }
       ],
-      "tanks_knock_out": true
+      "tanks_soak": true,
+      "soak_x": 3700
     },
     {
       "name": "The Power Plant: the plant floor",
