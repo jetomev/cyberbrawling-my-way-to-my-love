@@ -19,8 +19,8 @@ func test_level_nine_is_laid_out_as_its_page() -> void:
 			for e in w["enemies"]:
 				kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
 				all_hard = all_hard and e.get("hard", false)
-	eq(kinds, {"doorman": 3, "bruiser": 3, "lookout": 1, "snick": 4, "neon_dancer": 5, "wrench_mechanic": 1, "grabber": 2,
-		"enforcer": 3}, "22 placed, as the page counts them")
+	eq(kinds, {"doorman": 3, "bruiser": 2, "lookout": 1, "snick": 3, "neon_dancer": 5, "wrench_mechanic": 1, "grabber": 2,
+		"enforcer": 3}, "20 placed: the page's 22 less both trip-wires' cuts (screen 6's Bruiser, screen 3's Snick)")
 	check(all_hard, "every one his hard version")
 	eq(d["hints"]["shutter"], "Try the new blade!", "the shutter's hint, word for word")
 
