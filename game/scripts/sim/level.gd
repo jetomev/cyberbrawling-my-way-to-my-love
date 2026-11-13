@@ -1293,6 +1293,8 @@ func _godfather() -> void:
 			continue
 		# a round won: up he gets for the next
 		e["round"] += 1
+		if plan.get("boss", {}).has("later_rounds_health"):  # round 1 only had the extra (level 10: Pippin and Boromir, 11-13)
+			f.max_health = float(plan["boss"]["later_rounds_health"])
 		f.health = f.max_health
 		if e["round"] == 2:  # the coat comes off: whatever the hero holds goes with it, out of reach by the clock face; fists
 			# and feet from here, and nothing on the floor to pick up (the team's level 10 page: Pippin's pick, Boromir's word)

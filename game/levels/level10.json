@@ -199,7 +199,9 @@
   "boss": {
     "floor": 1,
     "x": 1200,
-    "kind": "godfather"
+    "kind": "godfather",
+    "health": 36.0,
+    "later_rounds_health": 30.0
   },
   "after_chrome": true,
   "hints": {
