@@ -108,6 +108,12 @@ func setup(level) -> void:
 			h.health = 12.0  # (hurt: the kit is worth taking)
 			zoom = 0.75
 			length = 900
+		"proof_tower_start":
+			# the testers on 86edcef (11-13), a staged check of level 9's start (Pippin's call 5): the soda where he walks
+			# in, a plain Doorman alone on screen 1, the hard Doorman first met alone on screen 2; the robot plays
+			bot = HeroBot.new(h, 1)
+			zoom = 0.8
+			length = 2400
 		"proof_drops":
 			# the testers on 86edcef (11-13), a staged check: one of each of the roof's goons knocked out by the hero, and
 			# what each leaves on the floor (level 10: no food; on level 9 the same goons still drop their takeaway)
@@ -408,6 +414,29 @@ func inputs(level) -> Dictionary:
 				_end("the Enforcer waited %.1f s (%s)" % [(data["go_at"] - data["in_at"]) / 60.0, "till the kit was taken" if data.has("taken_at") else "the kit untaken: about 5 s"])
 			if tick > 880 and ended < 0:
 				_end("(the Enforcer never started: the proof ran out of time)")
+		"proof_tower_start":
+			if tick == 2:
+				var food: Array = level.world.items.filter(func(it): return Fighter.HEALS.has(it["kind"]))
+				_start("level 9's start, the robot playing: the hero walks in at x %.0f; food lying on the floor: %s" % [h.x,
+					", ".join(food.map(func(it): return "%s at x %.0f (screen %d)" % [it["kind"], it["x"], int(it["x"] / 1920.0) + 1]))])
+				data["seen"] = 0
+			bot.me = h
+			bot.goal = level.next_door()
+			bot.goal_hit = level.goal_is_switch
+			inp = bot.think(level.standing())
+			while data.get("seen", 0) < level.enemies.size():
+				var e: Dictionary = level.enemies[data["seen"]]
+				data["seen"] += 1
+				var others: Array = level.enemies.filter(func(o): return o != e and not o["gone"] and not o["f"].defeated())
+				_say("IN: %s%s at x %.0f (screen %d); with him on the floor: %s" % [e["kind"], " (HARD)" if e.get("hard", false) else " (plain)",
+					e["f"].x, int(e["f"].x / 1920.0) + 1, ", ".join(others.map(func(o): return o["kind"] + (" (hard)" if o.get("hard", false) else ""))) if not others.is_empty() else "nobody"])
+			for ev in evs:
+				if ev.get("result", "") in ["soda", "ate"] or (ev.get("kind", "") == "food"):
+					_say("he eats: %s" % ev.get("kind", "?"))
+			if level.on > 0 or h.x > 3800.0:
+				_end("screens 1 and 2 done: up the stairs to floor 2")
+			if level.lost or (tick > 2380 and ended < 0):
+				_end("(the robot didn't get past floor 1's screens: %s)" % ("out of lives" if level.lost else "out of time"))
 		"proof_drops":
 			var goons: Array = data["goons"]
 			if tick == 9:
