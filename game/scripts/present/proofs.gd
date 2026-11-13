@@ -100,6 +100,14 @@ func setup(level) -> void:
 			foe = _bring(level, "neon_dancer", h.x + 110.0)
 		"proof_enforcer":
 			foe = _bring(level, "enforcer", h.x + 120.0)
+		"proof_kit_taken", "proof_kit_left":
+			# the testers on 86edcef (11-13), a staged check of level 7's screen 6 (Pippin's call): the second Enforcer
+			# holds back till the first-aid kit is taken (proof_kit_taken) or about 5 seconds have passed (proof_kit_left)
+			level._go_to(3, 1000.0)
+			level.step({})
+			h.health = 12.0  # (hurt: the kit is worth taking)
+			zoom = 0.75
+			length = 900
 		"proof_drops":
 			# the testers on 86edcef (11-13), a staged check: one of each of the roof's goons knocked out by the hero, and
 			# what each leaves on the floor (level 10: no food; on level 9 the same goons still drop their takeaway)
@@ -369,6 +377,37 @@ func inputs(level) -> Dictionary:
 	if name.begins_with("proof_run_"):
 		return _run_inputs(level, evs)
 	match name:
+		"proof_kit_taken", "proof_kit_left":
+			var take: bool = name == "proof_kit_taken"
+			if tick == 9:
+				_start("level 7, screen 6: wave A knocked out; the hero %s" % ("RUNS for the first-aid kit" if take else "STANDS STILL, the kit left lying"))
+			for e in level.enemies:
+				if e["wave"] == 0 and not e["f"].defeated():
+					e["f"].health = 0.0
+					e["f"]._enter("ko")
+			var kit: Array = level.world.items.filter(func(it): return it["kind"] == "first_aid")
+			if not kit.is_empty() and not data.has("kit_at"):
+				data["kit_at"] = tick
+				_say("wave A down: the locker opens, the first-aid kit at x %.0f" % kit[0]["x"])
+			var enf: Array = level.enemies.filter(func(e): return e["kind"] == "enforcer" and not e["gone"])
+			if not enf.is_empty() and not data.has("in_at"):
+				data["in_at"] = tick
+				_say("wave B: the Enforcer comes in and HOLDS BACK (waiting for: %s)" % enf[0].get("waits_for", "nothing"))
+			if take and not kit.is_empty() and h.state in ["idle", "walk", "run"]:
+				inp["mx"] = signf(kit[0]["x"] - h.x) if absf(kit[0]["x"] - h.x) > 10.0 else 0.0
+				inp["run"] = absf(kit[0]["x"] - h.x) > 60.0
+				inp["mz"] = clampf((kit[0]["z"] - h.z) / 16.0, -1.0, 1.0) if absf(kit[0]["z"] - h.z) > 6.0 else 0.0
+			if data.has("kit_at") and kit.is_empty() and not data.has("taken_at"):
+				data["taken_at"] = tick
+				_say("the hero TAKES the kit (health %.0f)" % h.health)
+			if data.has("in_at") and not enf.is_empty() and not enf[0].has("waits_for") and not data.has("go_at"):
+				data["go_at"] = tick
+				_say("the Enforcer STARTS at the hero: %.1f s after he came in%s" % [(tick - data["in_at"]) / 60.0,
+					(", %d frame(s) after the kit was taken" % (tick - data["taken_at"])) if data.has("taken_at") else ", the kit still lying there"])
+			if data.has("go_at") and tick >= data["go_at"] + 60:
+				_end("the Enforcer waited %.1f s (%s)" % [(data["go_at"] - data["in_at"]) / 60.0, "till the kit was taken" if data.has("taken_at") else "the kit untaken: about 5 s"])
+			if tick > 880 and ended < 0:
+				_end("(the Enforcer never started: the proof ran out of time)")
 		"proof_drops":
 			var goons: Array = data["goons"]
 			if tick == 9:
