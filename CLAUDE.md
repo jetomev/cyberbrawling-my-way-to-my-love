@@ -168,3 +168,9 @@ branch, never pushed, fenced, timed, one report in `reports/`. Not scheduled unt
 ## Rules with their words (moved from memory, 2026-11-09)
 - **The game goes non-stop** (Javier, 2026-11-05 09:46): "Can we fully resume, again, non-stop?" In practice: never end a turn just to wait for a build; take the next agreed item in the side copy and commit each piece. **Paused as of 2026-11-09**, on his word (2026-11-06 23:23): "stop all other projects, and only work with the team on mindFoge." Non-stop applies again only when he restarts the game.
 - **The team does the team's work** (Javier, 2026-11-03 20:26): "because I am under the impression that you do extremely much for them" In practice: before starting a piece, ask whether the team can do it; Claude does only what needs this machine and the code.
+
+## Copies for the testers go in their inbox (2026-11-13)
+Builds, clips, proofs and notes for Sam and Legolas go ONLY into `~/Programs/homelab-middle-earth/agents/grey-havens-sam/inbox/`
+and `.../edoras-legolas/inbox/`, never loose in their hall. On 11-13, 38 build folders (about 4 GB per hall) sat loose there;
+the world's server copies a whole hall before each of their turns, and two of their sittings stalled on it. All 38 were
+moved into the inboxes (nothing deleted); older notes that name `<hall>/cyberbrawling-build-...` now mean `<hall>/inbox/...`.
