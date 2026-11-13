@@ -83,6 +83,7 @@
   "THE END",
   "Cyberbrawling my way to my love!"
  ],
+  "ending_cat": {"after": "The night bus again.", "draft": true, "line": "At the stop, on the bench under the rain shelter, the street cat from the first night watches the bus pull away."},
  "out_of_lives": [
   "The tea's going cold, but Noa's still waiting. Try again.",
   "Noa waited six years for you. You can wait one more try.",

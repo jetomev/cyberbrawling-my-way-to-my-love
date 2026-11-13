@@ -15,3 +15,16 @@ func test_the_story_has_every_part() -> void:
 	for part in [s["opening"], s["ending"]]:
 		for line in part:
 			check(not line.contains("Frodo") and not line.contains("Auren") and not line.contains("Balih"), "no names from another project in the game")
+
+
+## The street cat fed in level 1 turns up on the bus stop bench as the bus pulls away (the team's level 10 page).
+func test_the_fed_cat_waits_on_the_bench_in_the_ending() -> void:
+	const Progress := preload("res://scripts/sim/progress.gd")
+	var s: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://story/story.json"))
+	var plain: Array = Progress.ending_lines(s, false)
+	var with_cat: Array = Progress.ending_lines(s, true)
+	eq(plain, s["ending"], "no cat fed: the ending word for word")
+	eq(with_cat.size(), plain.size() + 1, "the cat fed: one line more")
+	var bus: int = with_cat.find(with_cat.filter(func(x): return str(x).begins_with("The night bus again."))[0])
+	eq(with_cat[bus + 1], s["ending_cat"]["line"], "right after the night bus")
+	eq(with_cat.slice(-2), plain.slice(-2), "THE END and the title still last")

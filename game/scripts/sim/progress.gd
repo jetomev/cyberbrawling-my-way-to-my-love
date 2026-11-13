@@ -108,6 +108,22 @@ func level_file() -> String:
 
 
 ## A level won: on to the next (saved at its start); true when that was the last one (the game is done).
+## The ending's lines; with the cat fed in level 1, its line goes in after the one it follows (the team's level 10
+## page: it turns up on the bus stop bench as the bus pulls away; story.json "ending_cat", its words a draft till
+## the team's own).
+static func ending_lines(story: Dictionary, cat_fed: bool) -> Array:
+	var lines: Array = story.get("ending", []).duplicate()
+	var c: Dictionary = story.get("ending_cat", {})
+	if not cat_fed or c.is_empty():
+		return lines
+	for i in lines.size():
+		if str(lines[i]).begins_with(c.get("after", "-")):
+			lines.insert(i + 1, c["line"])
+			return lines
+	lines.insert(maxi(lines.size() - 2, 0), c["line"])  # (its line not found: before THE END and the title)
+	return lines
+
+
 func level_won() -> bool:
 	level += 1
 	if level >= levels.size():

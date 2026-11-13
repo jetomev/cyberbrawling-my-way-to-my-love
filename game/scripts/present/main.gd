@@ -344,7 +344,8 @@ func _play_level() -> void:
 					next = "title"
 					if won_no >= LAST_LEVEL:
 						var lit: Array = ["%s, IN NEON OVER THE CITY." % progress.name] if clean and progress.name != "" else []
-						lines = after + lit + story.get("ending", [])  # (a clean level 10 lights the letters in the ending)
+						lines = after + lit + Progress.ending_lines(story, progress.cat)  # (a clean level 10 lights the letters
+						# in the ending; the cat fed in level 1 waits on the bench)
 					else:
 						lines = after + ["The rest of the route is still being built. Come back soon."]
 				else:  # on to the next, fresh-bodied, saved at its start
