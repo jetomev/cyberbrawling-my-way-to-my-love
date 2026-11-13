@@ -149,3 +149,41 @@ func test_nobody_hits_a_held_hero_not_even_a_combo_under_way() -> void:
 
 func test_the_same_enforcer_lands_on_a_free_hero() -> void:
 	check(blows_from_a_cutting_enforcer(false) > 0, "the failing direction: free, the same cuts land")
+
+
+## The clock strikes midnight as the finisher lands (the team's level 10 page; scenery): twelve strokes, none before.
+func saved_on_the_roof():
+	var l = Level.new(Level.load_data("res://levels/level10.json"), {}, 1)
+	l._go_to(1, 300.0)
+	l.step({})
+	var e = boss(l)
+	for r in 2:
+		e["f"].health = 0.0
+		e["f"]._enter("ko")
+		l.step({})
+	var f = e["f"]
+	eq(e["round"], 3, "round three, rage")
+	f.health = 5.0
+	f.dizzy_left = 100
+	f._enter("dizzy")
+	l.step({})
+	l.events = [{"attacker": l.hero, "target": f, "result": "hit", "move": "power_punch"}]
+	l._godfather()
+	return l
+
+
+func test_the_clock_strikes_midnight_as_the_finisher_lands() -> void:
+	var l = Level.new(Level.load_data("res://levels/level10.json"), {}, 1)
+	var top: Dictionary = l.plan["floors"][1]
+	check(top.has("clock") and top.has("love"), "the boss's end has the clock face and your love's chair")
+	l._go_to(1, 300.0)
+	l.step({})
+	eq(l.midnight_strokes(500), 0, "the Godfather still up: the clock hasn't struck")
+	l = saved_on_the_roof()
+	check(l.midnight_at >= 0, "the finisher lands: midnight")
+	eq(l.midnight_strokes(0), 1, "the first stroke straight away")
+	eq(l.midnight_strokes(Level.STROKE_TICKS * 6), 7, "one stroke every %d ticks" % Level.STROKE_TICKS)
+	eq(l.midnight_strokes(10000), 12, "never more than twelve")
+	check(Level.STROKE_TICKS * 11 < 240, "all twelve ring inside the 'cleared' pause")
+	l.restart()
+	eq(l.midnight_strokes(10), 0, "the level started again: not struck")

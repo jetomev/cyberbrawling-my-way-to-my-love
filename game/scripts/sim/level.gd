@@ -250,6 +250,7 @@ var hint_text := ""  # a wave's small hint, the first time (shown till hint_unti
 var hint_until := -1
 var hints_shown := {}
 var hugs_thrown := false
+var midnight_at := -1  # level 10: the tick the finisher landed on the Godfather and the clock began to strike (-1: not yet)
 var used_moves := {}  # the hero's moves used this level (a wave's hint about one he already knows is skipped)  # a bear hug has thrown him this level (the first is gentle where the level says)
 var from_above := []  # wrenches falling from a balcony at the hero below: [{x, z, at}] (level 4's screen 3)
 var from_above_next := -1
@@ -369,6 +370,7 @@ func restart() -> void:
 	hint_until = -1
 	hints_shown = {}
 	hugs_thrown = false
+	midnight_at = -1
 	used_moves = {}
 	rope_hit = {}
 	hero_rope = {}
@@ -1273,6 +1275,7 @@ func _godfather() -> void:
 					f.health = 0.0  # the dizzy finisher: it's over
 					f._enter("ko")
 					e["saved"] = true
+					midnight_at = tick  # the clock strikes midnight as the finisher lands (the team's level 10 page)
 					events.append({"target": f, "result": "saved", "kind": "ending"})
 			e["was_dizzy"] = f.state == "dizzy"
 		if f.health > 0.0 or e["round"] >= 3:
@@ -1302,6 +1305,18 @@ func _godfather() -> void:
 			f.tune["run_speed"] = f.tune["run_speed"] / 1.5
 		e["brain"].kind = Brain.TYPES["GODFATHER_%d" % e["round"]]
 		events.append({"target": f, "result": "round", "kind": "round", "round": e["round"]})
+
+
+## Level 10's clock face (the team's page: lit red on the boss's back wall, its hands near midnight; it strikes
+## midnight as the finisher lands, scenery only). How many of the twelve strokes have rung, `since` ticks after the
+## finisher (the level stops stepping once it's won, so the screen counts the ticks on): 0 before it lands.
+const STROKE_TICKS := 16  # twelve strokes in about three seconds, inside the "cleared" pause (main.gd END_TICKS 240)
+
+
+func midnight_strokes(since: int) -> int:
+	if midnight_at < 0 or since < 0:
+		return 0
+	return mini(12, 1 + since / STROKE_TICKS)
 
 
 ## Velvet Rook (the team's roster, level 8's boss; the team's level 8 page, 11-11): "Checkmate" when he's lost a third

@@ -90,6 +90,8 @@ var ended_for := 0
 var items_seen := -1
 var flips_seen := -1
 var shown_wet := true
+var midnight_for := -1  # level 10: ticks since the finisher landed and the clock began to strike (-1: not striking)
+var strokes_shown := 0
 var trial = null  # --trial <name>: one of the testers' controlled trials (present/trials.gd)
 var scene = null  # --scene <name> with --level: a scripted run on a real level for the testers (present/scenes.gd)
 var shield_was := 0  # the umbrella last frame (to see it break)
@@ -288,6 +290,11 @@ func _mark() -> void:
 
 ## Level 1, played: the level steps everyone; this draws what it holds and says how it stands.
 func _play_level() -> void:
+	midnight_for = midnight_for + 1 if level.midnight_at >= 0 else -1  # (counted on through the "cleared" pause)
+	var strokes: int = level.midnight_strokes(midnight_for)
+	if strokes != strokes_shown:  # the clock strikes: its face redrawn, stroke by stroke
+		strokes_shown = strokes
+		obstacles_view.set_marks(_marks())
 	if SHOW_SCORE and bot == null and scene == null:  # the running total, top right beside the health bar (the proposal)
 		if score_label == null:
 			score_label = Label.new()
@@ -1167,6 +1174,11 @@ func _marks() -> Array:
 		out.append({"kind": "wet", "x": room["wet"][0], "x1": room["wet"][1], "on": level.wet})
 	if room.has("tap"):
 		out.append({"kind": "tap", "x": room["tap"], "on": level.wet})
+	var top: Dictionary = level.plan["floors"][level.on]
+	if top.has("clock"):  # level 10's clock face on the back wall, striking midnight as the finisher lands
+		out.append({"kind": "clock", "x": top["clock"], "on": level.midnight_at >= 0, "strokes": strokes_shown})
+	if top.has("love"):  # your love, tied to the chair by the gears; the ropes fall once the Godfather is down
+		out.append({"kind": "love", "x": top["love"], "on": level.enemies.any(func(e): return e["boss"] and e["f"].defeated())})
 	var sw: Array = level.plan.get("switches", [])
 	for i in sw.size():
 		if int(sw[i]["floor"]) == level.on:

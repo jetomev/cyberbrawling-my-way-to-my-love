@@ -93,6 +93,47 @@ func _draw_loose() -> void:
 				ry -= 34.0
 			loose.draw_colored_polygon(PackedVector2Array([Vector2(x - 14, ground_y - 440), Vector2(x + 14, ground_y - 440),
 				Vector2(x, ground_y - 462)]), Color(0.7, 0.7, 0.75))
+		elif m["kind"] == "clock":  # level 10's great clock face on the back wall, lit red; it strikes midnight as the
+			# finisher lands: a light round its rim for every stroke rung, both hands on twelve
+			var c := Vector2(x, ground_y - 400.0)
+			var struck: int = m.get("strokes", 0)
+			loose.draw_circle(c, 138.0, EDGE)
+			loose.draw_circle(c, 128.0, Color(0.32, 0.05, 0.07) if struck == 0 else Color(0.55, 0.08, 0.1))
+			loose.draw_arc(c, 128.0, 0.0, TAU, 64, Color(1.0, 0.22, 0.25), 5.0)
+			for k in 12:
+				var a: float = -PI / 2.0 + k * TAU / 12.0
+				var lit: bool = k < struck  # (stroke 1 lights twelve o'clock, then round the face)
+				loose.draw_circle(c + Vector2(cos(a), sin(a)) * 108.0, 9.0 if lit else 5.0,
+					Color(1.0, 0.85, 0.55) if lit else Color(0.9, 0.5, 0.5))
+			var minute: float = -PI / 2.0 if m["on"] else -PI / 2.0 - 0.32  # (near midnight: a few minutes short)
+			var hour: float = -PI / 2.0 if m["on"] else -PI / 2.0 - 0.03
+			loose.draw_line(c, c + Vector2(cos(hour), sin(hour)) * 64.0, EDGE, 13.0)
+			loose.draw_line(c, c + Vector2(cos(hour), sin(hour)) * 64.0, Color(0.95, 0.9, 0.85), 7.0)
+			loose.draw_line(c, c + Vector2(cos(minute), sin(minute)) * 96.0, EDGE, 9.0)
+			loose.draw_line(c, c + Vector2(cos(minute), sin(minute)) * 96.0, Color(0.95, 0.9, 0.85), 4.0)
+			loose.draw_circle(c, 10.0, EDGE)
+			if struck > 0 and struck < 12:
+				loose.draw_arc(c, 150.0 + 6.0 * struck, 0.0, TAU, 64, Color(1.0, 0.3, 0.3, 0.35), 6.0)  # each stroke rings out
+		elif m["kind"] == "love":  # your love, tied to the chair by the gears; free once the Godfather is down
+			var seat := Vector2(x, ground_y + 15.0)
+			var skin := Color(0.85, 0.66, 0.52)
+			var coat := Color(0.25, 0.55, 0.75)
+			if not m["on"]:  # tied: sitting, arms behind the chair, ropes round the chest
+				loose.draw_rect(Rect2(seat + Vector2(-20, -150), Vector2(40, 62)), coat)
+				loose.draw_rect(Rect2(seat + Vector2(-20, -150), Vector2(40, 62)), EDGE, false, 3.0)
+				loose.draw_circle(seat + Vector2(0, -170), 19.0, EDGE)
+				loose.draw_circle(seat + Vector2(0, -170), 16.0, skin)
+				for k in 2:
+					loose.draw_line(seat + Vector2(-26, -132 + 18 * k), seat + Vector2(26, -126 + 18 * k), Color(0.78, 0.66, 0.4), 5.0)
+			else:  # untied: standing beside it, the ropes on the floor
+				var at := seat + Vector2(-56, 0)
+				loose.draw_rect(Rect2(at + Vector2(-20, -150), Vector2(40, 70)), coat)
+				loose.draw_rect(Rect2(at + Vector2(-20, -150), Vector2(40, 70)), EDGE, false, 3.0)
+				loose.draw_line(at + Vector2(-10, -80), at + Vector2(-12, 0), EDGE, 9.0)
+				loose.draw_line(at + Vector2(10, -80), at + Vector2(12, 0), EDGE, 9.0)
+				loose.draw_circle(at + Vector2(0, -172), 19.0, EDGE)
+				loose.draw_circle(at + Vector2(0, -172), 16.0, skin)
+				loose.draw_line(seat + Vector2(-20, -4), seat + Vector2(24, -2), Color(0.78, 0.66, 0.4), 5.0)
 		elif m["kind"] == "doorway":  # a dark doorway in the back wall: the stairs
 			loose.draw_rect(Rect2(x - 46, ground_y - 160, 92, 160), Color(0.04, 0.04, 0.06))
 			loose.draw_rect(Rect2(x - 46, ground_y - 160, 92, 160), EDGE.lightened(0.3), false, 3.0)

@@ -157,6 +157,8 @@
     },
     {
       "name": "The Tower Top: the Godfather",
+      "clock": 960,
+      "love": 1775,
       "length": 1920,
       "obstacles": [
         [
