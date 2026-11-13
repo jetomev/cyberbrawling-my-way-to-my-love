@@ -100,6 +100,18 @@ func setup(level) -> void:
 			foe = _bring(level, "neon_dancer", h.x + 110.0)
 		"proof_enforcer":
 			foe = _bring(level, "enforcer", h.x + 120.0)
+		"proof_drops":
+			# the testers on 86edcef (11-13), a staged check: one of each of the roof's goons knocked out by the hero, and
+			# what each leaves on the floor (level 10: no food; on level 9 the same goons still drop their takeaway)
+			level.floors[level.on]["wave"] = level.floors[level.on]["waves"].size()  # (only the goons the proof brings)
+			data["goons"] = []
+			var k := 0
+			for kind in ["lookout", "glow_punk", "grabber", "enforcer"]:
+				var e: Dictionary = _bring(level, kind, h.x + 160.0 + 150.0 * k, 60.0 + 20.0 * (k % 2))
+				data["goons"].append(e)
+				k += 1
+			zoom = 0.9
+			length = 400
 		"proof_hold":
 			# the testers on 86edcef (11-13), a staged check of Legolas's fault: a hard Enforcer's three cuts under way
 			# when a hard Mauler grabs the hero; nobody may hit a held hero, not even the combo's next cut
@@ -357,6 +369,26 @@ func inputs(level) -> Dictionary:
 	if name.begins_with("proof_run_"):
 		return _run_inputs(level, evs)
 	match name:
+		"proof_drops":
+			var goons: Array = data["goons"]
+			if tick == 9:
+				_start("%s: a Whistler, a Glow Punk, a Mauler and an Enforcer, knocked out one by one; what each leaves" % str(level.plan.get("name", "")))
+				data["items_before"] = level.world.items.map(func(it): return it["kind"])
+			var n: int = (tick - 20) / 45
+			if tick >= 20 and (tick - 20) % 45 == 0 and n < goons.size():
+				var e: Dictionary = goons[n]
+				e["f"].health = 0.0
+				e["f"]._enter("ko")
+				data["was"] = level.world.items.size()
+				data["who"] = e["kind"]
+			if tick >= 20 and (tick - 20) % 45 == 10 and n < goons.size():
+				var new_items: Array = level.world.items.slice(data["was"]).map(func(it): return it["kind"])
+				var food: Array = new_items.filter(func(kd): return Fighter.HEALS.has(kd))
+				data["food"] = data.get("food", 0) + food.size()
+				_say("the %s is down: he leaves %s%s" % [data["who"], ", ".join(new_items) if not new_items.is_empty() else "nothing",
+					"  (FOOD)" if not food.is_empty() else ""])
+			if tick == 20 + 45 * goons.size() + 20:
+				_end("food left by the four goons here: %d (%s)" % [data.get("food", 0), "level 10's page: none; its food is the soda, the tea and the kit" if level.plan.get("no_food_drops", false) else "a level that keeps the goons' drops"])
 		"proof_hold":
 			var g = other["f"]
 			if tick == 9:
