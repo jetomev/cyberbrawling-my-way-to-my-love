@@ -203,3 +203,35 @@ func test_they_cross_in_their_own_steps_not_a_jump() -> void:
 	check(biggest <= 12.0, "in steps, never a jump (the longest step %.1f px a frame)" % biggest)
 	check(signf(short["f"].x - tall["f"].x) != signf(at0.x - at0.y), "they've passed each other (short %.0f, tall %.0f)" % [short["f"].x, tall["f"].x])
 	check(lanes > 30.0, "passing on two lanes, one in front of the other (%.0f px apart in depth)" % lanes)
+
+
+## The testers on 86edcef (11-13): the swap's third blow, the power punch, started 369 px off and missed. It isn't meant
+## to: after the crossing the brother steps in to reach first, and it lands on a hero who just stands there.
+func test_after_the_swap_the_power_punch_lands() -> void:
+	var l = Level.new(Level.load_data("res://levels/level3.json"), {}, 1)
+	l._go_to(3, 150.0)
+	var twins: Array = [twin(l, "twin_short")["f"], twin(l, "twin_tall")["f"]]
+	var swapped := false
+	var thrown_at := -1
+	var gap := -1.0
+	var landed := false
+	for i in 900:
+		l.step({})
+		swapped = swapped or l.events.any(func(ev): return ev.get("result", "") == "swapped")
+		if not swapped:
+			continue
+		if thrown_at < 0:
+			for t in twins:
+				if t.state == "power_punch":
+					thrown_at = i
+					gap = absf(t.x - l.hero.x)
+		if thrown_at >= 0:
+			for ev in l.events:
+				if ev.get("attacker") in twins and ev.get("move", "") == "power_punch" and ev.get("result", "") in ["hit", "blocked", "perfect"]:
+					landed = true
+			if landed or i > thrown_at + 30:
+				break
+	check(swapped, "they swap on the opening")
+	check(thrown_at >= 0, "the third blow, the power punch, is thrown")
+	check(gap >= 0.0 and gap <= 160.0, "from within its reach (%.0f px; it reaches 160)" % gap)
+	check(landed, "and that very punch lands on him")

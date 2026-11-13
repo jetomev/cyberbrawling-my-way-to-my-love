@@ -558,7 +558,7 @@ func step(inp: Dictionary) -> void:
 			# going over the balcony's railing: _out_of_the_cab and _over_the_rail carry them)
 			e["was"] = [e["f"].x, e["f"].y, e["f"].z]  # where he stood, should the stairs be full
 			var think: Dictionary = _crossing(e) if not crossing.is_empty() and (crossing["a"] == e or crossing["b"] == e) \
-					else e["brain"].think()
+					else (_step_in(e) if e.has("step_in") else e["brain"].think())
 			if e.get("arguing", false) and e["brain"].dormant_until_within > 0.0:
 				think = _argue(e)
 			think = _hard_think(e, think)  # (before the throws below: the hard Snick's knife goes the Mechanic's way)
@@ -2144,6 +2144,32 @@ func _crossing(e: Dictionary) -> Dictionary:
 	return inp
 
 
+## After the crossing, the brother whose combo it is steps in to reach before its last blow, the window held open
+## while he walks: from his new side he could be 369 px off, and the power punch missed (the testers on 86edcef, 11-13:
+## "is the finishing punch meant to miss? If it must reach, show it landing". It isn't).
+const STEP_IN_REACH := 120.0  # in this close (the power punch reaches 160) before he throws it
+
+
+func _step_in(e: Dictionary) -> Dictionary:
+	var f = e["f"]
+	f.facing = 1 if hero.x >= f.x else -1
+	if f.state in Fighter.HURT_STATES or f.defeated() or e["brain"].plan.is_empty():
+		e.erase("step_in")  # (rocked or down: the combo's over, as any blow on him cuts it)
+		return {}
+	var gap: float = absf(hero.x - f.x)
+	if gap > STEP_IN_REACH or absf(hero.z - f.z) > 20.0:
+		if f.chain != "":
+			f.chain_until = maxi(f.chain_until, f.clock + int(f.tune["combo_window_ticks"]))
+		var inp := {}
+		if gap > STEP_IN_REACH:
+			inp["mx"] = signf(hero.x - f.x)
+		if absf(hero.z - f.z) > 6.0:
+			inp["mz"] = clampf((hero.z - f.z) / 12.0, -1.0, 1.0)
+		return inp
+	e.erase("step_in")
+	return e["brain"].think()  # in reach: the finisher
+
+
 ## The crossing over: where they stand, facing the hero; the opener rockable again. (false: cut short)
 func _crossed(done: bool) -> void:
 	var c: Dictionary = crossing
@@ -2152,6 +2178,8 @@ func _crossed(done: bool) -> void:
 		var f = c[k]["f"]
 		if not f.defeated():
 			f.facing = 1 if hero.x >= f.x else -1
+	if done and not c["a"]["f"].defeated() and not c["a"]["brain"].plan.is_empty():
+		c["a"]["step_in"] = true  # his finisher's still to come: in to reach first (_step_in)
 	c["a"]["f"].unflinching = false  # (the opening's done)
 	c["b"]["f"].unflinching = false
 	early.append({"target": c["a"]["f"], "result": "swapped" if done else "swap_cut", "kind": "swap"})
