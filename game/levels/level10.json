@@ -5,6 +5,7 @@
   "no_food_drops": true,
   "low_wall": true,
   "rain": true,
+  "keeps_lovelight": true,
   "floors": [
     {
       "name": "The Tower Top: the roof",

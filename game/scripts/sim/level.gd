@@ -653,6 +653,11 @@ func step(inp: Dictionary) -> void:
 	for f in all:
 		if f.state == "dizzy":
 			was_dizzy[f] = true
+	if plan.get("keeps_lovelight", false):  # level 10: he can't put the Lovelight down on the roof (the team's answer,
+		# 11-13): no knockdown, counter or perfect block knocks it loose, so no other sword is picked up there; the
+		# Godfather's coat still takes it after round 1, and a throw still flies (he catches it)
+		hero.keeps_weapon = hero.weapon == "lovelight"
+		hero.grip = hero.weapon == "lovelight"
 	events = fight.step(all, world)
 	events.append_array(early)
 	early = []

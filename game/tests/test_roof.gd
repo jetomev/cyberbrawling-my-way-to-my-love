@@ -187,3 +187,43 @@ func test_the_clock_strikes_midnight_as_the_finisher_lands() -> void:
 	check(Level.STROKE_TICKS * 11 < 240, "all twelve ring inside the 'cleared' pause")
 	l.restart()
 	eq(l.midnight_strokes(10), 0, "the level started again: not struck")
+
+
+## On the roof he can't put the Lovelight down (the team's answer, 11-13): nothing knocks it loose there, so the
+## Enforcer's sword lying about stays on the floor (pick-ups take an empty hand).
+func test_on_the_roof_the_lovelight_stays_in_his_hand() -> void:
+	var l = Level.new(Level.load_data("res://levels/level10.json"), {}, 1)
+	check(l.plan.get("keeps_lovelight", false), "level 10 keeps the Lovelight in his hand")
+	l.step({})
+	l.hero.take_weapon("lovelight")
+	l.step({})
+	check(l.hero.keeps_weapon and l.hero.grip, "holding it: nothing knocks it loose")
+	l.hero.drop_weapon()
+	l.hero.take_weapon("pipe")
+	l.step({})
+	check(not l.hero.keeps_weapon and not l.hero.grip, "any other weapon: the usual rules")
+
+
+func test_kicked_down_holding_it_on_the_roof_he_keeps_it() -> void:
+	var w = preload("res://scripts/sim/street_world.gd").new()
+	var Fight := preload("res://scripts/sim/fight.gd")
+	for keeps in [true, false]:  # (false: the failing direction, the usual rule knocks it loose)
+		var hero = Fighter.new(preload("res://scripts/sim/tuning.gd").fresh(), 400.0, 80.0, w)
+		var r = Fighter.new(preload("res://scripts/sim/tuning.gd").fresh(), 500.0, 80.0, w)
+		r.team = 1
+		r.facing = -1
+		hero.take_weapon("lovelight")
+		hero.keeps_weapon = keeps
+		hero.grip = keeps
+		var downed := false
+		var fight := Fight.new()
+		r._enter("side_kick")
+		for i in 20:
+			r.step({})
+			fight.step([hero, r], w)
+			downed = downed or hero.state in ["knockdown", "launch", "down"]
+		check(downed, "the side kick knocked him down (keeps %s)" % keeps)
+		if keeps:
+			eq(hero.weapon, "lovelight", "on the roof: still in his hand")
+		else:
+			eq(hero.weapon, "", "anywhere else: knocked loose")
