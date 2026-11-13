@@ -2148,6 +2148,8 @@ func _crossing(e: Dictionary) -> Dictionary:
 ## while he walks: from his new side he could be 369 px off, and the power punch missed (the testers on 86edcef, 11-13:
 ## "is the finishing punch meant to miss? If it must reach, show it landing". It isn't).
 const STEP_IN_REACH := 120.0  # in this close (the power punch reaches 160) before he throws it
+const STEP_ROUND := 60.0  # round his brother this far over in the street's depth
+const STEP_IN_MAX := 150  # at most two and a half seconds of stepping in
 
 
 func _step_in(e: Dictionary) -> Dictionary:
@@ -2155,18 +2157,40 @@ func _step_in(e: Dictionary) -> Dictionary:
 	f.facing = 1 if hero.x >= f.x else -1
 	if f.state in Fighter.HURT_STATES or f.defeated() or e["brain"].plan.is_empty():
 		e.erase("step_in")  # (rocked or down: the combo's over, as any blow on him cuts it)
+		e.erase("step_in_for")
+		return {}
+	e["step_in_for"] = e.get("step_in_for", 0) + 1
+	if e["step_in_for"] > STEP_IN_MAX:  # (he can't get there: the finisher's dropped, never a fight stood still)
+		e.erase("step_in")
+		e.erase("step_in_for")
+		e["brain"].plan.clear()
+		f.chain = ""
 		return {}
 	var gap: float = absf(hero.x - f.x)
 	if gap > STEP_IN_REACH or absf(hero.z - f.z) > 20.0:
 		if f.chain != "":
 			f.chain_until = maxi(f.chain_until, f.clock + int(f.tune["combo_window_ticks"]))
+		var want_z: float = hero.z
+		var round_him := false
+		for o in enemies:  # his brother between him and the hero: round him on the other lane (the swap leaves the
+			# one whose combo it is behind his brother)
+			var bf = o["f"]
+			if o != e and KINDS.get(o["kind"], {}).get("twin", false) and not o["gone"] and not bf.defeated() \
+					and (bf.x - f.x) * (hero.x - f.x) > 0.0 and absf(bf.x - f.x) < absf(hero.x - f.x):
+				round_him = true
+				want_z = bf.z + STEP_ROUND if bf.z + STEP_ROUND <= tune["street_depth"] else bf.z - STEP_ROUND
 		var inp := {}
+		if gap > STEP_IN_REACH and not (round_him and absf(want_z - f.z) > Fight.BODY_HALF_WIDTH):
+			inp["mx"] = signf(hero.x - f.x)  # (onto the other lane first, then past him)
+		if absf(want_z - f.z) > 6.0:
+			inp["mz"] = clampf((want_z - f.z) / 12.0, -1.0, 1.0)
 		if gap > STEP_IN_REACH:
-			inp["mx"] = signf(hero.x - f.x)
-		if absf(hero.z - f.z) > 6.0:
-			inp["mz"] = clampf((hero.z - f.z) / 12.0, -1.0, 1.0)
+			Brain.around(f, signf(hero.x - f.x), inp)  # (a prop in the way, Twin Loans' counter: round it, as the robot does)
+		if inp.get("mz", 0.0) != 0.0 and f.world != null and f.world.blocks(f.x, f.z + signf(inp["mz"]) * 8.0, f.y):
+			inp["mx"] = signf(hero.x - f.x)  # (a prop between him and the hero's lane: on along it till it ends)
 		return inp
 	e.erase("step_in")
+	e.erase("step_in_for")
 	return e["brain"].think()  # in reach: the finisher
 
 
