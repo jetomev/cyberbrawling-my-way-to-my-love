@@ -127,6 +127,7 @@ var rush_carry := {}  # the boss rush: what the run carries from fight to fight
 var score_label: Label
 var sound
 var sign_view: Node2D  # a level's signs on the wall behind the street (level 4's flickering gym sign), every frame
+var rain_view: Node2D  # a level's rain (level 10's roof, the team's page), over everyone, redrawn every frame
 var flying_view: Node2D  # thrown things (DJ Volt's records) and his bass wave, redrawn every frame
 var friend_view = null  # the sparring friend on level 1's first screen
 var hint_label: Label  # his lesson's hint
@@ -205,6 +206,11 @@ func _ready() -> void:
 	flying_view.z_index = 600
 	flying_view.draw.connect(_draw_flying)
 	add_child(flying_view)
+	rain_view = Node2D.new()
+	rain_view.name = "Rain"
+	rain_view.z_index = 650  # (in front of the fighters and the roof's low wall)
+	rain_view.draw.connect(_draw_rain)
+	add_child(rain_view)
 	if progress != null and save_bot:
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(STORY_FILE))  # (the story, as the title would load it)
 		story = parsed if parsed is Dictionary else {}
@@ -290,6 +296,9 @@ func _mark() -> void:
 
 ## Level 1, played: the level steps everyone; this draws what it holds and says how it stands.
 func _play_level() -> void:
+	if level.plan.get("rain", false) or rain_view.visible:
+		rain_view.visible = level.plan.get("rain", false)
+		rain_view.queue_redraw()
 	midnight_for = midnight_for + 1 if level.midnight_at >= 0 else -1  # (counted on through the "cleared" pause)
 	var strokes: int = level.midnight_strokes(midnight_for)
 	if strokes != strokes_shown:  # the clock strikes: its face redrawn, stroke by stroke
@@ -892,6 +901,24 @@ func _draw_signs() -> void:
 			sign_view.draw_string(font, at + Vector2(2, 2), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, sz, Color(tube, 0.35))  # the glow
 			sign_view.draw_string(font, at, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, sz, tube)
 			y += 8.0
+
+
+## Rain over the whole view (level 10's roof in the rain, the team's page): thin slanting streaks, falling with the
+## frames (the same frame, the same rain: recordings stay the same). Grey box until the art.
+const RAIN_STREAKS := 160
+
+
+func _draw_rain() -> void:
+	if level == null or not level.plan.get("rain", false):
+		return
+	var inv: Transform2D = get_viewport().get_canvas_transform().affine_inverse()
+	var tl: Vector2 = inv * Vector2.ZERO
+	var size: Vector2 = inv * get_viewport_rect().size - tl
+	var t: int = level.tick
+	for i in RAIN_STREAKS:
+		var x: float = tl.x + fposmod(i * 127.31 + t * 4.0, size.x + 80.0) - 40.0
+		var y: float = tl.y + fposmod(i * 83.17 + t * (24.0 + float(i % 5)), size.y + 60.0) - 60.0
+		rain_view.draw_line(Vector2(x, y), Vector2(x - 7.0, y + 38.0), Color(0.72, 0.8, 0.95, 0.3 + 0.05 * float(i % 3)), 2.0)
 
 
 func _draw_flying() -> void:
