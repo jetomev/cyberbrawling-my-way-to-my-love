@@ -68,6 +68,32 @@ var marks: Array = []
 func set_marks(list: Array) -> void:
 	marks = list
 	refresh_items()
+	if front == null:
+		front = Node2D.new()
+		front.name = "Front"
+		front.z_index = 700  # in front of everyone on the street (level 10's low wall along the roof's near edge)
+		front.draw.connect(_draw_front)
+		add_child(front)
+	front.queue_redraw()
+
+
+var front: Node2D
+const STREET_DEPTH := 160.0  # (tuning.gd's street_depth: the near edge, where a front wall stands)
+
+
+## Level 10's low wall along the roof's near edge (the team's page: it stops everyone; nobody goes over): a parapet of
+## grey blocks, in front of the fighters.
+func _draw_front() -> void:
+	for m in marks:
+		if m["kind"] != "low_wall":
+			continue
+		var top: float = ground_y + STREET_DEPTH + 4.0
+		front.draw_rect(Rect2(m["x"] - 400.0, top, m["x1"] - m["x"] + 800.0, 58.0), Color(0.3, 0.3, 0.34))
+		front.draw_line(Vector2(m["x"] - 400.0, top), Vector2(m["x1"] + 400.0, top), Color(0.55, 0.55, 0.6), 5.0)
+		var bx: float = m["x"] - 400.0
+		while bx < m["x1"] + 400.0:  # the joints between the blocks
+			front.draw_line(Vector2(bx, top + 4.0), Vector2(bx, top + 58.0), EDGE, 3.0)
+			bx += 120.0
 
 
 func _draw_loose() -> void:

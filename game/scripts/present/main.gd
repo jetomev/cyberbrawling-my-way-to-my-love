@@ -1176,6 +1176,8 @@ func _marks() -> Array:
 	if room.has("tap"):
 		out.append({"kind": "tap", "x": room["tap"], "on": level.wet})
 	var top: Dictionary = level.plan["floors"][level.on]
+	if level.plan.get("low_wall", false):  # level 10's roof: a low wall along the near edge, on every floor of it
+		out.append({"kind": "low_wall", "x": 0.0, "x1": float(level.plan["floors"][level.on]["length"]), "on": true})
 	if top.has("clock"):  # level 10's clock face on the back wall, striking midnight as the finisher lands
 		out.append({"kind": "clock", "x": top["clock"], "on": level.midnight_at >= 0, "strokes": strokes_shown})
 	if top.has("love"):  # your love, tied to the chair by the gears; the ropes fall once the Godfather is down
