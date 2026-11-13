@@ -293,6 +293,26 @@ func _draw_object(n: Node2D, o: Dictionary) -> void:
 			n.draw_line(Vector2(o["x0"], foot - h), Vector2(o["x1"], foot - h), steel, 5.0)
 		n.draw_rect(Rect2(o["x0"], foot, w, near - foot), Color(0.12, 0.12, 0.15, 0.85))  # the drop beyond it
 		return
+	if o["kind"] == "lockers":  # level 9's guard room lockers (the team's page): rifled, doors hanging open, all empty
+		# but one old sock
+		var tall: float = o["top"]
+		var steel := Color(0.4, 0.46, 0.52)
+		var face := Rect2(o["x0"], near - tall, w, tall)
+		n.draw_rect(face, Color(0.12, 0.13, 0.15))  # dark insides
+		var each: float = w / 5.0
+		for k in 5:
+			var lx: float = o["x0"] + k * each
+			n.draw_rect(Rect2(lx, near - tall, each, tall), EDGE, false, 3.0)
+			n.draw_colored_polygon(PackedVector2Array([Vector2(lx, near - tall + 4.0), Vector2(lx - each * 0.45, near - tall + 16.0),
+				Vector2(lx - each * 0.45, near - 8.0), Vector2(lx, near - 4.0)]), steel)  # its door, swung open
+			n.draw_polyline(PackedVector2Array([Vector2(lx, near - tall + 4.0), Vector2(lx - each * 0.45, near - tall + 16.0),
+				Vector2(lx - each * 0.45, near - 8.0), Vector2(lx, near - 4.0)]), EDGE, 2.0)
+		var sock := Vector2(o["x0"] + 3.5 * each, near - tall + 34.0)  # the old sock, hanging on the fourth locker's hook
+		n.draw_colored_polygon(PackedVector2Array([sock, sock + Vector2(9, 0), sock + Vector2(9, 34), sock + Vector2(22, 40),
+			sock + Vector2(20, 50), sock + Vector2(0, 46)]), Color(0.88, 0.86, 0.78))
+		n.draw_line(sock + Vector2(0, 8), sock + Vector2(9, 8), Color(0.8, 0.25, 0.25), 3.0)
+		n.draw_line(sock + Vector2(0, 14), sock + Vector2(9, 14), Color(0.25, 0.4, 0.8), 3.0)
+		return
 	if o["broken"] and o["kind"] != "crate":  # an opened gate or door: only its posts are left
 		n.draw_rect(Rect2(o["x0"] - 6, near - 240, 10, 240), base.darkened(0.3))
 		n.draw_rect(Rect2(o["x1"] - 4, far - 240, 10, 240), base.darkened(0.3))

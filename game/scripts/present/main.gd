@@ -900,6 +900,14 @@ func _draw_signs() -> void:
 			var lw: float = font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 			var at := Vector2(float(sg[0]) - (w if i == 0 else lw) * 0.5, y)  # (the first line keeps its place as it flickers)
 			var tube: Color = Color(1.0, 0.55, 0.85) if i == 0 else Color(0.55, 0.95, 0.97)
+			var lump: String = level.plan["floors"][level.on].get("sign_lump", "")
+			var li: int = lines[i].find(" %s " % lump) if lump != "" else -1
+			if li >= 0:  # level 9's safety board: the 0, painted over so many times it sticks out like a lump (the page)
+				var lx: float = at.x + font.get_string_size(lines[i].substr(0, li + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+				var mid := Vector2(lx + font.get_string_size(lump, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x * 0.5, y - sz * 0.35)
+				for k in 6:  # coat on coat of paint
+					var off := Vector2(cos(k * 1.1) * sz * 0.22, sin(k * 1.7) * sz * 0.16)
+					sign_view.draw_circle(mid + off, sz * (0.5 + 0.05 * (k % 3)), Color(0.82 - 0.04 * k, 0.8 - 0.05 * k, 0.72 - 0.05 * k))
 			sign_view.draw_string(font, at + Vector2(2, 2), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, sz, Color(tube, 0.35))  # the glow
 			sign_view.draw_string(font, at, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, sz, tube)
 			y += 8.0
