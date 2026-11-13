@@ -846,3 +846,18 @@ func test_without_the_railing_he_would_walk_past_ninety() -> void:
 	for i in 90:
 		l.step({"mz": 1.0})
 	check(l.hero.z > 100.0, "no railing: he walks on toward the front (z %.0f)" % l.hero.z)
+
+
+## Level 8's shaft landing and the gallery's narrow end: two lanes, as on level 7's catwalks (the team's page).
+func test_level_8s_landing_and_gallery_end_are_two_lanes_deep() -> void:
+	var l = Level.new(Level.load_data("res://levels/level8.json"), {}, 1)
+	for at in [[1, 600.0], [2, 3550.0]]:
+		l.floors[at[0]]["wave"] = l.floors[at[0]]["waves"].size()  # (nobody about: only the railing)
+		l._go_to(at[0], at[1])
+		for i in 90:
+			l.step({"mz": 1.0})
+		check(l.hero.z < 90.0, "floor %d at x %d: he stops at the railing (z %.0f, x %.0f)" % [at[0], at[1], l.hero.z, l.hero.x])
+	l._go_to(2, 1200.0)
+	for i in 90:
+		l.step({"mz": 1.0})
+	check(l.hero.z > 100.0, "the gallery's wide part keeps its front (z %.0f)" % l.hero.z)
