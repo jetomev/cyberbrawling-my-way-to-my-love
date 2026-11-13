@@ -165,6 +165,25 @@ func _draw_loose() -> void:
 				loose.draw_circle(at + Vector2(0, -172), 19.0, EDGE)
 				loose.draw_circle(at + Vector2(0, -172), 16.0, skin)
 				loose.draw_line(seat + Vector2(-20, -4), seat + Vector2(24, -2), Color(0.78, 0.66, 0.4), 5.0)
+		elif m["kind"] == "portrait":  # the Godfather in a gold frame: white coat, hat, a smug grin
+			var f := Rect2(x - 60.0, ground_y - 330.0, 120.0, 150.0)
+			loose.draw_rect(f, Color(0.12, 0.08, 0.1))
+			loose.draw_rect(f, Color(0.85, 0.68, 0.25), false, 8.0)
+			loose.draw_rect(Rect2(x - 34.0, ground_y - 238.0, 68.0, 58.0), Color(0.93, 0.92, 0.9))  # the white coat
+			loose.draw_circle(Vector2(x, ground_y - 262.0), 20.0, Color(0.8, 0.62, 0.5))
+			loose.draw_rect(Rect2(x - 28.0, ground_y - 292.0, 56.0, 10.0), Color(0.15, 0.15, 0.17))  # the hat's brim
+			loose.draw_rect(Rect2(x - 18.0, ground_y - 312.0, 36.0, 22.0), Color(0.15, 0.15, 0.17))
+			loose.draw_line(Vector2(x - 34.0, ground_y - 238.0), Vector2(x + 34.0, ground_y - 238.0), Color(1.0, 0.3, 0.7), 3.0)
+		elif m["kind"] == "window":  # a tall window on the back wall, rain running down it
+			var win := Rect2(x - 110.0, ground_y - 420.0, 220.0, 300.0)
+			loose.draw_rect(win, Color(0.1, 0.14, 0.22))
+			for k in 22:
+				var rx: float = win.position.x + fposmod(k * 47.3, win.size.x - 12.0) + 6.0
+				var ry: float = win.position.y + fposmod(k * 71.9, win.size.y - 40.0)
+				loose.draw_line(Vector2(rx, ry), Vector2(rx - 4.0, ry + 30.0), Color(0.6, 0.72, 0.9, 0.5), 2.0)
+			loose.draw_rect(win, EDGE, false, 8.0)
+			loose.draw_line(win.position + Vector2(win.size.x * 0.5, 0), win.position + Vector2(win.size.x * 0.5, win.size.y), EDGE, 6.0)
+			loose.draw_line(win.position + Vector2(0, win.size.y * 0.5), win.position + Vector2(win.size.x, win.size.y * 0.5), EDGE, 6.0)
 		elif m["kind"] == "doorway":  # a dark doorway in the back wall: the stairs
 			loose.draw_rect(Rect2(x - 46, ground_y - 160, 92, 160), Color(0.04, 0.04, 0.06))
 			loose.draw_rect(Rect2(x - 46, ground_y - 160, 92, 160), EDGE.lightened(0.3), false, 3.0)

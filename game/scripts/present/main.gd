@@ -1216,6 +1216,10 @@ func _marks() -> Array:
 	for o in level.world.objects:  # a door's light over it (level 8's stair door): red while locked, green once open
 		if o["kind"] == "door" and o.get("name", "") in level.plan.get("door_lights", []):
 			out.append({"kind": "door_light", "x": (o["x0"] + o["x1"]) * 0.5, "on": o["broken"]})
+	for px in top.get("portraits", []):  # level 9's hall: the Godfather's portraits on the walls
+		out.append({"kind": "portrait", "x": float(px), "on": false})
+	if top.has("window"):  # level 9's Lovelight room: a tall window, rain on it (your love on the roof above)
+		out.append({"kind": "window", "x": float(top["window"]), "on": false})
 	if level.plan.get("low_wall", false):  # level 10's roof: a low wall along the near edge, on every floor of it
 		out.append({"kind": "low_wall", "x": 0.0, "x1": float(level.plan["floors"][level.on]["length"]), "on": true})
 	if top.has("clock"):  # level 10's clock face on the back wall, striking midnight as the finisher lands
