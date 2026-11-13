@@ -114,6 +114,20 @@ func setup(level) -> void:
 			bot = HeroBot.new(h, 1)
 			zoom = 0.8
 			length = 2400
+		"proof_kept":
+			# the testers on 86edcef (11-13), a staged check of Pippin's call 4, every level: a goon who walks in from
+			# beyond the floor's end is kept on the floor from then on, knocked back toward that end or not
+			level.floors[level.on]["wave"] = level.floors[level.on]["waves"].size()  # (only the proof's goon)
+			data["len"] = float(level.floors[level.on]["length"])
+			h.x = data["len"] - 420.0
+			h.facing = 1
+			data["walled"] = level.world.objects.any(func(o): return o["kind"] == "wall" and o["x1"] >= data["len"] - 60.0 \
+					and o["z0"] <= 2.0 and o["z1"] >= level.tune["street_depth"] - 2.0)
+			level._spawn("glow_punk", data["len"] - 160.0 if data["walled"] else data["len"] + 260.0, h.z)
+			foe = level.enemies[-1]
+			foe["f"].facing = -1
+			zoom = 0.9
+			length = 520
 		"proof_drops":
 			# the testers on 86edcef (11-13), a staged check: one of each of the roof's goons knocked out by the hero, and
 			# what each leaves on the floor (level 10: no food; on level 9 the same goons still drop their takeaway)
@@ -437,6 +451,28 @@ func inputs(level) -> Dictionary:
 				_end("screens 1 and 2 done: up the stairs to floor 2")
 			if level.lost or (tick > 2380 and ended < 0):
 				_end("(the robot didn't get past floor 1's screens: %s)" % ("out of lives" if level.lost else "out of time"))
+		"proof_kept":
+			var L: float = data["len"]
+			if tick == 2:
+				if data["walled"]:
+					_start("%s: the floor ends at x %.0f in a wall, so nobody walks in past it; a Glow Punk starts inside, at x %.0f" % [str(level.plan.get("name", "")), L, f.x])
+				else:
+					_start("%s: the floor ends at x %.0f; a Glow Punk walks in from x %.0f, beyond it" % [str(level.plan.get("name", "")), L, f.x])
+			if not data.has("in") and f.x <= L - 40.0:
+				data["in"] = tick
+				data["max"] = f.x
+				_say("he's IN, at x %.0f" % f.x)
+			if data.has("in"):
+				data["max"] = maxf(data["max"], f.x)
+				var k: int = (tick - data["in"] - 30) / 70
+				if tick - data["in"] >= 30 and (tick - data["in"] - 30) % 70 == 0 and k < 3 and not f.defeated():
+					f.health = f.max_health
+					f.take_hit({"damage": 0.5, "effect": "knockdown", "low": 0.0, "high": 300.0, "move": "push_kick"}, h)
+					_say("knocked back toward the end (%d of 3), from x %.0f" % [k + 1, f.x])
+				if tick - data["in"] >= 30 + 70 * 3 + 40:
+					_end("furthest he got once in: x %.0f; the floor ends at %.0f: %s" % [data["max"], L, "KEPT ON THE FLOOR" if data["max"] <= L else "OFF THE END: FAULT"])
+			if tick > 500 and ended < 0:
+				_end("(he never walked in: the proof ran out of time)")
 		"proof_drops":
 			var goons: Array = data["goons"]
 			if tick == 9:

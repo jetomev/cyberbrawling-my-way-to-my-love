@@ -20,7 +20,7 @@ for T in combo_edge injuries broken_arm weapon_wear weapons disarm counter dizzy
     scene:proof_crane@crane_docks scene:proof_static@static_plant scene:proof_rook@rook_penthouse scene:proof_ropes@coach_gym scene:proof_cab@crane_docks \
     scene:proof_gap@level4 scene:proof_bag@level4 scene:proof_above@level4 scene:proof_signs@level1 scene:proof_salon@level5 scene:proof_ring@tests/levels/open_street \
     scene:proof_run_F1s2~2@level9 scene:proof_run_F2s2~1@level9 scene:proof_run_F3s1~1@level7 \
-    scene:proof_run_F4s1~2@level7 scene:proof_run_F5s1~1@level8 scene:proof_run_F1s1~2@level10 scene:proof_hold@level10 scene:proof_drops@level10 scene:proof_drops@level9 scene:proof_kit_taken@level7 scene:proof_kit_left@level7 scene:proof_tower_start@level9; do
+    scene:proof_run_F4s1~2@level7 scene:proof_run_F5s1~1@level8 scene:proof_run_F1s1~2@level10 scene:proof_hold@level10 scene:proof_drops@level10 scene:proof_drops@level9 scene:proof_kit_taken@level7 scene:proof_kit_left@level7 scene:proof_tower_start@level9 scene:proof_kept@level3 scene:proof_kept@level4 scene:proof_kept@level5 scene:proof_kept@level6 scene:proof_kept@level7 scene:proof_kept@level8 scene:proof_kept@level9 scene:proof_kept@level10; do
   ARGS=(--trial "$T")
   LIMIT=300
   SEED=""
@@ -39,7 +39,7 @@ for T in combo_edge injuries broken_arm weapon_wear weapons disarm counter dizzy
   fi
   NAME="$T"
   [ -n "$SEED" ] && NAME="$T-${L##*/}-seed$SEED"
-  case "$T" in proof_start|proof_drops) NAME="$T-${L##*/}" ;; esac  # (one per level: named with it)
+  case "$T" in proof_start|proof_drops|proof_kept) NAME="$T-${L##*/}" ;; esac  # (one per level: named with it)
   # ONLY="proof_swap trial2 ..." runs just those (a proof re-made for the testers without the whole set)
   if [ -n "${ONLY:-}" ] && [[ " $ONLY " != *" $T "* ]] && [[ " $ONLY " != *" $NAME "* ]]; then continue; fi
   TMP="$ROOT/scratch/trial-$NAME.$$"
