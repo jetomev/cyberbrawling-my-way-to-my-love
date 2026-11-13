@@ -87,6 +87,7 @@ const SOUP_DAMAGE := 2.0
 const SLIP_DAZE := 150
 const HINT_TICKS := 240  # a wave's hint stays up this long
 const WHISTLE_EVERY := 360  # the lookout whistles in two more goons this often while he's up and the hero's near
+# (a level can say otherwise, "whistle_every_s": level 9's page, about 8 seconds: the team's answer, 11-13)
 # (about six seconds: the team's level 3 page, feel lab)
 const WHISTLE_RANGE := 1000.0
 const HUG_TICKS := 70  # the bear hug: this long without wriggling free, and he throws the hero down
@@ -826,14 +827,14 @@ func _roster_tricks() -> void:
 		if e.get("kind", "") == "lookout" and paced and e.has("called") and not e.has("next_whistle_set"):
 			# the next whistle: six seconds after the last he called is in the fight (by the hero, or down: level 6's page)
 			if (e["called"] as Array).all(func(c): return c.defeated() or absf(c.x - hero.x) < 300.0):
-				e["next_whistle"] = tick + WHISTLE_EVERY
+				e["next_whistle"] = tick + whistle_every()
 				e["next_whistle_set"] = true
 		if e.get("kind", "") == "lookout" and e.has("quiet_until_down") and enemies.any(func(o): return o["wave"] == e["wave"] \
 				and o["kind"] == e["quiet_until_down"] and not o["f"].defeated()):
 			continue  # he keeps quiet while that one's still standing (the team, level 6 screen 3: the Bruiser fights alone)
 		if e.get("kind", "") == "lookout" and absf(hero.x - f.x) < WHISTLE_RANGE and tick >= e.get("next_whistle", 0) \
 				and e.get("whistles", 99) > 0 and not (paced and (hero.state == "climb" or (e.has("called") and not e.has("next_whistle_set")))):
-			e["next_whistle"] = tick + WHISTLE_EVERY
+			e["next_whistle"] = tick + whistle_every()
 			e.erase("next_whistle_set")
 			e["called"] = []
 			e["whistles"] = e.get("whistles", 99) - 1  # (a layout can give him only so many: level 3's has two)
@@ -1475,6 +1476,10 @@ func _shoved_out() -> void:
 ## Level 8's big vase (the team's page: smash it, nothing inside but a laugh): a rubber duck that squeaks off along
 ## the floor, away from the hero, and is gone at the floor's end. Scenery: nobody picks it up.
 const DUCK_SPEED := 7.0
+
+
+func whistle_every() -> int:
+	return int(round(float(plan.get("whistle_every_s", WHISTLE_EVERY / 60.0)) * 60.0))
 
 
 func _ducks() -> void:

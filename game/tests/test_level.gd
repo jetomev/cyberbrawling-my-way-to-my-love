@@ -883,3 +883,9 @@ func test_level_8s_vase_lets_a_rubber_duck_squeak_off() -> void:
 	for i in 600:
 		l.step({})
 	eq(l.world.items.filter(func(it): return it["kind"] == "rubber_duck").size(), 0, "gone at the floor's end")
+
+
+## Level 9's Whistler: his whistles 8 seconds apart (the team's answer, 11-13); everywhere else six.
+func test_level_9s_whistles_come_8_seconds_apart() -> void:
+	eq(Level.new(Level.load_data("res://levels/level9.json"), {}, 1).whistle_every(), 480, "level 9: 8 seconds")
+	eq(Level.new(Level.load_data("res://levels/level6.json"), {}, 1).whistle_every(), 360, "level 6: still 6")
