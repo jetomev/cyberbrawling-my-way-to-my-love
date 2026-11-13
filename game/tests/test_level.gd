@@ -804,3 +804,21 @@ func test_the_robot_hurt_by_level_5s_vending_machine_kicks_it_once_for_the_snack
 		ate = ate or h.health > was
 	eq(int(vend.get("kicks", 0)), 1, "one kick, for the snack (never the second, the note, or the third, over onto him)")
 	check(ate, "and it ate the snack (health %.0f)" % h.health)
+
+
+func test_the_robot_never_goes_for_level_10s_broken_vending_machine() -> void:
+	# (11-12: with no takeaway on level 10 any more, the hurt robot kicked the dead machine for 11 minutes)
+	var l = Level.new(Level.load_data("res://levels/level10.json"), {}, 3)
+	var h = l.hero
+	h.x = 2140.0
+	h.z = 20.0
+	h.health = 10.0
+	l.floors[0]["world"].items = l.floors[0]["world"].items.filter(func(it): return it["kind"] != "soda")  # (eaten)
+	var bot = HeroBot.new(h, 3)
+	var vend: Dictionary = l.world.objects.filter(func(o): return o["kind"] == "vending")[0]
+	check(not vend["breakable"], "level 10's machine is the broken one: it takes no blow")
+	for i in 120:
+		bot.me = h
+		bot.goal = l.next_door()
+		l.step(bot.think(l.standing()))
+	check(bot.eat_x < -1.0e8, "no food errand to it (heading for x %d)" % int(bot.eat_x))
