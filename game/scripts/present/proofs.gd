@@ -100,6 +100,16 @@ func setup(level) -> void:
 			foe = _bring(level, "neon_dancer", h.x + 110.0)
 		"proof_enforcer":
 			foe = _bring(level, "enforcer", h.x + 120.0)
+		"proof_hold":
+			# the testers on 86edcef (11-13), a staged check of Legolas's fault: a hard Enforcer's three cuts under way
+			# when a hard Mauler grabs the hero; nobody may hit a held hero, not even the combo's next cut
+			foe = _bring(level, "enforcer", h.x + 110.0)
+			foe["hard"] = true
+			other = _bring(level, "grabber", h.x - 66.0)
+			other["hard"] = true
+			h.facing = 1
+			zoom = 1.3
+			length = 420
 		"proof_lookout":
 			foe = _bring(level, "lookout", h.x + 500.0)
 			zoom = 1.0
@@ -347,6 +357,40 @@ func inputs(level) -> Dictionary:
 	if name.begins_with("proof_run_"):
 		return _run_inputs(level, evs)
 	match name:
+		"proof_hold":
+			var g = other["f"]
+			if tick == 9:
+				_start("a hard Enforcer starts his three cuts at the hero; a hard Mauler is right behind the hero")
+				f.facing = -1
+				foe["brain"].dormant_until_within = 0.0  # (his own brain carries the combo on, as in a fight)
+				foe["brain"].wait = 0
+				foe["brain"].plan = ["punch", "punch"]
+				f.attack_serial += 1
+				f._enter("punch")
+				data["held_hits"] = 0
+			if tick == 9 + 16 and not data.has("held"):  # between the first cut and the second
+				data["held"] = tick
+				g.facing = 1
+				h._enter("held")
+				level.hug = {"by": other, "at": level.tick}
+				_say("the Mauler GRABS him, the Enforcer mid-combo (%d cut(s) still to come in his plan)" % foe["brain"].plan.size())
+			for ev in evs:
+				if ev.get("attacker") == f and ev.get("target") == h and ev.get("result", "") in ["hit", "blocked", "perfect"]:
+					if data.has("held") and not data.has("free"):
+						data["held_hits"] += 1
+						_say("a cut LANDED on the held hero (%s): FAULT" % ev["result"])
+					else:
+						_say("the Enforcer's cut lands (%s), %s the hold" % [ev["result"], "after" if data.has("free") else "before"])
+				if ev.get("attacker") == g and ev.get("target") == h and ev.get("move", "") == "bear_hug_throw":
+					_say("the Mauler's squeeze ends: he THROWS the hero down")
+			if data.has("held") and not data.has("free") and h.state != "held":
+				data["free"] = tick
+				_say("the hold is over after %d frames; blows on him while held: %d; the Enforcer's combo %s" % [tick - data["held"],
+					data["held_hits"], "called off" if foe["brain"].plan.is_empty() else "still waiting"])
+			if data.has("free") and tick >= data["free"] + 60:
+				_end("blows on the hero while the Mauler held him: %d (the rule: 0)" % data["held_hits"])
+			if tick > 400 and ended < 0:
+				_end("(the hold never ended: the proof ran out of time)")
 		"proof_ropes":
 			if tick == 9:
 				_start("Coach Crusher's tackle: the hero steps out of his line")
