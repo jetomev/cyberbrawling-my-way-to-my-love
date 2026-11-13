@@ -227,3 +227,24 @@ func test_kicked_down_holding_it_on_the_roof_he_keeps_it() -> void:
 			eq(hero.weapon, "lovelight", "on the roof: still in his hand")
 		else:
 			eq(hero.weapon, "", "anywhere else: knocked loose")
+
+
+## The hero unties your love (the team's answer, 11-13): one press at the chair, no timer; till then not won.
+func test_one_press_at_the_chair_unties_your_love() -> void:
+	var l = saved_on_the_roof()
+	l.step({})
+	check(not l.won, "the Godfather down: not won yet, your love still tied")
+	for i in 300:
+		l.step({})
+	check(not l.won and not l.untied, "no timer: five seconds on, still waiting")
+	l.hero.x = 600.0
+	l.step({"punch": true})
+	l.step({})
+	check(not l.untied, "a press away from the chair does nothing")
+	eq(l.next_door(), float(l.plan["floors"][1]["love"]), "the robot's goal: the chair")
+	check(l.goal_is_switch, "one press there")
+	l.hero.x = float(l.plan["floors"][1]["love"]) - 60.0
+	l.step({})
+	l.step({"punch": true})
+	check(l.untied, "one press at the chair: untied")
+	check(l.won, "and the level is won")

@@ -1225,7 +1225,7 @@ func _marks() -> Array:
 	if top.has("clock"):  # level 10's clock face on the back wall, striking midnight as the finisher lands
 		out.append({"kind": "clock", "x": top["clock"], "on": level.midnight_at >= 0, "strokes": strokes_shown})
 	if top.has("love"):  # your love, tied to the chair by the gears; the ropes fall once the Godfather is down
-		out.append({"kind": "love", "x": top["love"], "on": level.enemies.any(func(e): return e["boss"] and e["f"].defeated())})
+		out.append({"kind": "love", "x": top["love"], "on": level.untied or (not level.plan.get("untie", false) and level.enemies.any(func(e): return e["boss"] and e["f"].defeated()))})
 	var sw: Array = level.plan.get("switches", [])
 	for i in sw.size():
 		if int(sw[i]["floor"]) == level.on:

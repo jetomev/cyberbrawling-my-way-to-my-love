@@ -251,6 +251,8 @@ var hint_text := ""  # a wave's small hint, the first time (shown till hint_unti
 var hint_until := -1
 var hints_shown := {}
 var hugs_thrown := false
+var untied := false  # level 10: your love untied by the hero, one press at the chair once the Godfather is down
+var last_inp := {}  # this tick's presses (the untie reads them)
 var midnight_at := -1  # level 10: the tick the finisher landed on the Godfather and the clock began to strike (-1: not yet)
 var used_moves := {}  # the hero's moves used this level (a wave's hint about one he already knows is skipped)  # a bear hug has thrown him this level (the first is gentle where the level says)
 var from_above := []  # wrenches falling from a balcony at the hero below: [{x, z, at}] (level 4's screen 3)
@@ -372,6 +374,7 @@ func restart() -> void:
 	hints_shown = {}
 	hugs_thrown = false
 	midnight_at = -1
+	untied = false
 	used_moves = {}
 	rope_hit = {}
 	hero_rope = {}
@@ -539,6 +542,7 @@ func step(inp: Dictionary) -> void:
 	if won or lost or life_offer:
 		return
 	tick += 1
+	last_inp = inp
 	hero_was_blocking = hero.state in ["block", "block_hit"]
 	var b := bounds()
 	tune["street_left"] = b.x
@@ -1317,7 +1321,8 @@ func _godfather() -> void:
 ## Level 10's clock face (the team's page: lit red on the boss's back wall, its hands near midnight; it strikes
 ## midnight as the finisher lands, scenery only). How many of the twelve strokes have rung, `since` ticks after the
 ## finisher (the level stops stepping once it's won, so the screen counts the ticks on): 0 before it lands.
-const STROKE_TICKS := 16  # twelve strokes in about three seconds, inside the "cleared" pause (main.gd END_TICKS 240)
+const STROKE_TICKS := 16
+const UNTIE_REACH := 90.0  # how close to the chair one press unties your love (level 10)  # twelve strokes in about three seconds, inside the "cleared" pause (main.gd END_TICKS 240)
 
 
 func midnight_strokes(since: int) -> int:
@@ -2402,7 +2407,13 @@ func _waves() -> void:
 		fl["active_wave"] = -1  # its thugs beaten: the floor opens on (a boss waiting further on doesn't hold it)
 	var bosses: Array = enemies.filter(func(e): return e["boss"])
 	var boss_down: bool = boss_spawned and not bosses.is_empty() and bosses.all(func(e): return e["f"].defeated())
-	if boss_down:
+	if boss_down and plan.get("untie", false) and not untied:  # level 10 (the team's answer, 11-13): the hero unties your love
+		# with one press at the chair, no timer; till then the level isn't won (and nobody is left to hit the hero)
+		var love = plan["floors"][on].get("love", null)
+		if love != null and absf(hero.x - float(love)) <= UNTIE_REACH and (last_inp.get("punch", false) or last_inp.get("kick", false)):
+			untied = true
+			events.append({"target": hero, "result": "untied", "kind": "ending"})
+	if boss_down and (untied or not plan.get("untie", false)):
 		won = true
 	var win: Dictionary = plan.get("win", {})  # a level with no boss (level 9): won when he takes what it's for
 	if not win.is_empty() and on == int(win.get("floor", on)) and hero.weapon == win.get("weapon", "-") and _through(win):
@@ -2515,6 +2526,10 @@ var goal_y := 0.0  # the height of the switch the bot should throw next (up on a
 func next_door() -> float:
 	goal_is_switch = false
 	goal_y = 0.0
+	if plan.get("untie", false) and not untied and plan["floors"][on].has("love") and boss_spawned \
+			and enemies.filter(func(e): return e["boss"]).all(func(e): return e["f"].defeated()):
+		goal_is_switch = true  # (the robot: over to the chair, and one press unties your love)
+		return float(plan["floors"][on]["love"])
 	if active_wave >= 0:
 		return -1.0
 	var switches: Array = plan.get("switches", [])
