@@ -861,3 +861,25 @@ func test_level_8s_landing_and_gallery_end_are_two_lanes_deep() -> void:
 	for i in 90:
 		l.step({"mz": 1.0})
 	check(l.hero.z > 100.0, "the gallery's wide part keeps its front (z %.0f)" % l.hero.z)
+
+
+## Level 8's vase (the team's page): nothing inside but a laugh, a rubber duck that squeaks off and is gone.
+func test_level_8s_vase_lets_a_rubber_duck_squeak_off() -> void:
+	var l = Level.new(Level.load_data("res://levels/level8.json"), {}, 1)
+	l.floors[0]["wave"] = l.floors[0]["waves"].size()  # (nobody about)
+	var vase: Dictionary = l.world.objects.filter(func(o): return o["kind"] == "vase")[0]
+	l.hero.x = 860.0
+	vase["broken"] = true
+	l.world.drop(vase["holds"], 930.0, 12.0)
+	l.step({})
+	var ducks: Array = l.world.items.filter(func(it): return it["kind"] == "rubber_duck")
+	eq(ducks.size(), 1, "out of the vase: a rubber duck")
+	check(l.events.any(func(e): return e.get("result", "") == "squeak"), "it squeaks")
+	var x0: float = ducks[0]["x"]
+	for i in 30:
+		l.step({})
+	check(ducks[0]["x"] > x0 + 100.0, "off it goes, away from him (x %.0f)" % ducks[0]["x"])
+	eq(l.hero.weapon, "", "nobody picks it up")
+	for i in 600:
+		l.step({})
+	eq(l.world.items.filter(func(it): return it["kind"] == "rubber_duck").size(), 0, "gone at the floor's end")

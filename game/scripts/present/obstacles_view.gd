@@ -85,6 +85,11 @@ const STREET_DEPTH := 160.0  # (tuning.gd's street_depth: the near edge, where a
 ## grey blocks, in front of the fighters.
 func _draw_front() -> void:
 	for m in marks:
+		if m["kind"] == "door_light":  # a lamp on a locked door's top edge (level 8's stair door): red, green once open
+			var lamp := Vector2(m["x"], ground_y + STREET_DEPTH - 318.0)
+			front.draw_rect(Rect2(lamp - Vector2(20, 14), Vector2(40, 28)), EDGE)
+			front.draw_circle(lamp, 10.0, Color(0.3, 0.95, 0.4) if m["on"] else Color(0.95, 0.2, 0.2))
+			continue
 		if m["kind"] != "low_wall":
 			continue
 		var top: float = ground_y + STREET_DEPTH + 4.0
@@ -177,6 +182,13 @@ func _draw_loose() -> void:
 		if it["kind"] == "pipe":
 			loose.draw_line(at + Vector2(-46, -4), at + Vector2(46, -10), EDGE, 12.0)
 			loose.draw_line(at + Vector2(-44, -4), at + Vector2(44, -10), Color(0.62, 0.64, 0.68), 7.0)
+		elif it["kind"] == "rubber_duck":  # level 8's vase's laugh, squeaking off along the floor
+			var d: float = signf(it.get("vx", 1.0))
+			loose.draw_circle(at + Vector2(0, -12), 13.0, EDGE)
+			loose.draw_circle(at + Vector2(0, -12), 11.0, Color(1.0, 0.85, 0.15))
+			loose.draw_circle(at + Vector2(9 * d, -26), 8.0, EDGE)
+			loose.draw_circle(at + Vector2(9 * d, -26), 6.5, Color(1.0, 0.85, 0.15))
+			loose.draw_rect(Rect2(at + Vector2(14 * d - (0.0 if d > 0 else 8.0), -27), Vector2(8, 4)), Color(1.0, 0.5, 0.1))
 		elif it["kind"] == "soda":  # a can
 			loose.draw_rect(Rect2(at + Vector2(-7, -22), Vector2(14, 22)), Color(0.85, 0.2, 0.3))
 			loose.draw_rect(Rect2(at + Vector2(-7, -22), Vector2(14, 22)), EDGE, false, 2.0)

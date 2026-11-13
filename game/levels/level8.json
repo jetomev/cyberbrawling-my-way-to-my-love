@@ -1,6 +1,6 @@
 {
   "name": "Level 8 · The Penthouse",
-  "about": "SETTLED (art-in 2026-11-11-level8-penthouse-agreed: Merry's page, agreed by Pippin and Boromir). Three floors of gold and red lamps, in walking order: the lobby (floor 1: a Doorman at the locked stair door, then two Snicks one at a time; the vase; the dead lift's doors beside the stair door, its sign), the dead lift's shaft (the Mauler alone on the landing; the switch turns the stair door green; only then the cable slides back down to the emptied lobby), the staircase hall (two Snicks on the stairs, one at a time), the landing (the Enforcer holds it till the hero's up; the cakes), the gallery (a Mauler and a Snick, the Doorman only once the Mauler's down; the statues; the canapés; the spiral stair up), the bedroom wing (nobody; the fruit bowl, the matchbook, the torn photo), the terrace (wave A: a Snick, then the Enforcers one at a time; wave B: a Mauler and a Doorman, the second Doorman only once the Mauler's down; the first-aid kit behind the bar once wave A's down; the switch to the study), Velvet Rook's study (Checkmate at a third and two thirds of his health lost: one Enforcer per working door, one at a time, Rook stepping back behind his desk meanwhile; smash a door's panel and it jams; three perfect blocks on his last cut break his sword; the bookcase's chocolates; the prize his cane-sword, 30 hits). 16 enemies. Hints word for word at their moments. Built 11-12: the shaft landing's and the gallery end's two lanes (a front railing at depth 90; the gallery's narrow end read as its last quarter screen, 3360-3840, where the spiral stair is). NOT BUILT YET: the vase's rubber duck squeaking off, the stair door's light going red to green (it opens), the window onto the Tower (art).",
+  "about": "SETTLED (art-in 2026-11-11-level8-penthouse-agreed: Merry's page, agreed by Pippin and Boromir). Three floors of gold and red lamps, in walking order: the lobby (floor 1: a Doorman at the locked stair door, then two Snicks one at a time; the vase; the dead lift's doors beside the stair door, its sign), the dead lift's shaft (the Mauler alone on the landing; the switch turns the stair door green; only then the cable slides back down to the emptied lobby), the staircase hall (two Snicks on the stairs, one at a time), the landing (the Enforcer holds it till the hero's up; the cakes), the gallery (a Mauler and a Snick, the Doorman only once the Mauler's down; the statues; the canapés; the spiral stair up), the bedroom wing (nobody; the fruit bowl, the matchbook, the torn photo), the terrace (wave A: a Snick, then the Enforcers one at a time; wave B: a Mauler and a Doorman, the second Doorman only once the Mauler's down; the first-aid kit behind the bar once wave A's down; the switch to the study), Velvet Rook's study (Checkmate at a third and two thirds of his health lost: one Enforcer per working door, one at a time, Rook stepping back behind his desk meanwhile; smash a door's panel and it jams; three perfect blocks on his last cut break his sword; the bookcase's chocolates; the prize his cane-sword, 30 hits). 16 enemies. Hints word for word at their moments. Built 11-12: the vase's rubber duck squeaking off, the stair door's light going red to green; the shaft landing's and the gallery end's two lanes (a front railing at depth 90; the gallery's narrow end read as its last quarter screen, 3360-3840, where the spiral stair is). NOT BUILT YET: the window onto the Tower (art).",
   "floors": [
     {
       "name": "The Penthouse: the lobby and the staircase hall",
@@ -24,7 +24,9 @@
           24,
           110,
           false,
-          2
+          2,
+          "vase",
+          "rubber_duck"
         ],
         [
           "door",
@@ -442,5 +444,8 @@
     "grab_block": "Blocking won't stop a grab!",
     "rook_parry": "He reads the plain ones. Mix it up!",
     "checkmate": "Smash the panel, jam the door!"
-  }
+  },
+  "door_lights": [
+    "stairdoor"
+  ]
 }

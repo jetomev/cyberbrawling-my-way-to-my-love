@@ -296,6 +296,8 @@ func _mark() -> void:
 
 ## Level 1, played: the level steps everyone; this draws what it holds and says how it stands.
 func _play_level() -> void:
+	if world != null and world.items.any(func(it): return it["kind"] == "rubber_duck"):
+		obstacles_view.refresh_items()  # (level 8's duck runs every frame)
 	if level.plan.get("rain", false) or rain_view.visible:
 		rain_view.visible = level.plan.get("rain", false)
 		rain_view.queue_redraw()
@@ -1203,6 +1205,9 @@ func _marks() -> Array:
 	if room.has("tap"):
 		out.append({"kind": "tap", "x": room["tap"], "on": level.wet})
 	var top: Dictionary = level.plan["floors"][level.on]
+	for o in level.world.objects:  # a door's light over it (level 8's stair door): red while locked, green once open
+		if o["kind"] == "door" and o.get("name", "") in level.plan.get("door_lights", []):
+			out.append({"kind": "door_light", "x": (o["x0"] + o["x1"]) * 0.5, "on": o["broken"]})
 	if level.plan.get("low_wall", false):  # level 10's roof: a low wall along the near edge, on every floor of it
 		out.append({"kind": "low_wall", "x": 0.0, "x1": float(level.plan["floors"][level.on]["length"]), "on": true})
 	if top.has("clock"):  # level 10's clock face on the back wall, striking midnight as the finisher lands

@@ -676,6 +676,7 @@ func step(inp: Dictionary) -> void:
 	_through_the_gap()
 	_over_the_rail()
 	_vending()
+	_ducks()
 	_bag()
 	_hops()
 	_fallen()
@@ -1469,6 +1470,23 @@ func _shoved_out() -> void:
 					d._enter("launch")  # out through the cab's open side, and down onto the container below
 					e["shoved"] = {"dir": 1.0 if d.x >= hero.x else -1.0, "t": 0, "x0": d.x}
 					events.append({"target": d, "result": "shoved_out", "kind": "shoved_out"})
+
+
+## Level 8's big vase (the team's page: smash it, nothing inside but a laugh): a rubber duck that squeaks off along
+## the floor, away from the hero, and is gone at the floor's end. Scenery: nobody picks it up.
+const DUCK_SPEED := 7.0
+
+
+func _ducks() -> void:
+	for it in world.items.duplicate():
+		if it["kind"] != "rubber_duck":
+			continue
+		if not it.has("vx"):
+			it["vx"] = DUCK_SPEED * (1.0 if it["x"] >= hero.x else -1.0)
+			events.append({"target": null, "result": "squeak", "kind": "rubber_duck"})
+		it["x"] += it["vx"]
+		if it["x"] < -60.0 or it["x"] > floors[on]["length"] + 60.0:
+			world.items.erase(it)
 
 
 ## Level 5's vending machine (Pippin's joke, the team's page): the hero's first kick gives a snack, the second an
