@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 
 const Level := preload("res://scripts/sim/level.gd")
 const Weapons := preload("res://scripts/sim/weapons.gd")
+const Fighter := preload("res://scripts/sim/fighter.gd")
 
 
 func top():
@@ -91,3 +92,60 @@ func test_the_kit_drops_by_the_last_to_fall_once_both_are_down() -> void:
 	eq(kits.size(), 1, "both down: the kit drops")
 	if kits.size() == 1:
 		check(absf(kits[0]["x"] - pair[1]["f"].x) < 1.0, "by the one who fell last")
+
+
+## Legolas, 11-12: level 10's page lists every bite (the soda, the tea, the kit); goons dropped takeaway (14 in 3 runs).
+func roof_food_after_all_down(no_food: bool) -> Array:
+	var l = Level.new(Level.load_data("res://levels/level10.json"), {}, 1)
+	l.plan["no_food_drops"] = no_food
+	clear_through(l, 900.0, 1, 240)  # screen 1: the Whistler (and whoever he whistles in), the Enforcers
+	clear_through(l, 2700.0, 2)  # screen 2's lone Mauler
+	clear_through(l, 2700.0, 3)  # the last pair
+	return l.world.items.filter(func(it): return Fighter.HEALS.has(it["kind"])).map(func(it): return it["kind"])
+
+
+func test_level_ten_goons_drop_no_food() -> void:
+	var food: Array = roof_food_after_all_down(true)
+	eq(food.count("takeaway"), 0, "no takeaway from the Whistler, the Glow Punks or the Maulers")
+	eq(food.count("soda"), 1, "the vending machine's soda still lies there")
+	eq(food.count("first_aid"), 1, "the kit still drops by the last of the pair")
+
+
+func test_the_same_goons_drop_food_where_a_level_allows_it() -> void:
+	# the failing direction: the same knock-downs without the level's switch do leave takeaway
+	check(roof_food_after_all_down(false).count("takeaway") > 0, "takeaway drops where the switch is off")
+
+
+## Legolas, 11-12: a hard Enforcer's next cut, pressed as the last one recovered, landed on a held hero (4 times on F0 s2).
+func blows_from_a_cutting_enforcer(held: bool) -> int:
+	var l = Level.new(Level.load_data("res://levels/level10.json"), {}, 1)
+	l.step({})
+	var x: float = l.hero.x
+	l._spawn("enforcer", x + 110.0, l.hero.z)
+	var en: Dictionary = l.enemies[-1]
+	l._spawn("grabber", x - 60.0, l.hero.z)
+	var g: Dictionary = l.enemies[-1]
+	g["brain"].wait = 9999
+	en["f"].facing = -1
+	if held:
+		l.hero._enter("held")
+		l.hug = {"by": g, "at": l.tick}
+	en["f"]._enter("punch")  # his first cut already winding up
+	en["brain"].plan = ["punch", "punch"]
+	var landed := 0
+	for i in 35:  # inside the hard Mauler's 40-tick squeeze
+		if not held:
+			l.hero.x = x
+		l.step({})
+		for ev in l.events:
+			if ev.get("attacker") == en["f"] and ev.get("target") == l.hero and ev.get("result", "") in ["hit", "blocked"]:
+				landed += 1
+	return landed
+
+
+func test_nobody_hits_a_held_hero_not_even_a_combo_under_way() -> void:
+	eq(blows_from_a_cutting_enforcer(true), 0, "the Enforcer's combo ends when the Mauler has him")
+
+
+func test_the_same_enforcer_lands_on_a_free_hero() -> void:
+	check(blows_from_a_cutting_enforcer(false) > 0, "the failing direction: free, the same cuts land")

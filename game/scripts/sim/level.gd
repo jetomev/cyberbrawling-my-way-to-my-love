@@ -573,8 +573,15 @@ func step(inp: Dictionary) -> void:
 					and o.get("kind", "") == kind and (o["f"].attack_phase() != "" or o.get("dashing", false)))
 			var held: bool = hero.state == "held" and not hug.is_empty() and hug["by"] != e  # (someone else has him)
 			if held:
-				for k in ["hurl", "records", "throw"]:
+				for k in ["hurl", "records", "throw", "punch", "kick", "sweep", "grab", "headbutt"]:
 					think.erase(k)
+				# his combo ends there (Legolas, 11-12: a hard Enforcer's next cut, pressed as the last one recovered,
+				# still landed on a held hero, 4 times on level 10): no presses left, none queued, and a blow still
+				# winding up or in the air is called off (the team's level 8 note: called off when a grab lands)
+				e["brain"].plan.clear()
+				e["f"].queue.clear()
+				if e["f"].attack_phase() in ["startup", "active"]:
+					e["f"]._enter("idle")
 			if e["f"].attack_phase() == "" and (swinging.size() >= SWINGING_MAX or same_busy or held):
 				for k in ["punch", "kick", "sweep", "grab", "headbutt", "throw"]:
 					think.erase(k)  # (and Enforcers, and Dancers, one at a time: the team's second and third rulings; and
@@ -2327,6 +2334,9 @@ func _waves() -> void:
 				_add_score("goons", Score.ENEMY)
 			var drop: String = e.get("drops", KINDS.get(e["kind"], {}).get("drops", ""))  # (a layout can say: level 10's kit)
 			var at_y: float = world.floor_at(e["f"].x, e["f"].z, e["f"].y + 1.0)  # (up on a stack, it lies up there: level 6)
+			if drop != "" and plan.get("no_food_drops", false) and Fighter.HEALS.has(drop) and not e.has("drops"):
+				drop = ""  # a level whose page lists every bite (level 10: the soda, the tea, the kit): goons drop no food
+				# there (Legolas, 11-12: takeaway from the Glow Punks, the Whistler and the Maulers, 14 in 3 runs)
 			if drop != "":
 				world.drop(drop, e["f"].x, e["f"].z, at_y)
 			if e.get("also_drops", "") != "":
