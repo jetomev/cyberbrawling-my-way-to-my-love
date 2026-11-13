@@ -822,3 +822,27 @@ func test_the_robot_never_goes_for_level_10s_broken_vending_machine() -> void:
 		bot.goal = l.next_door()
 		l.step(bot.think(l.standing()))
 	check(bot.eat_x < -1.0e8, "no food errand to it (heading for x %d)" % int(bot.eat_x))
+
+
+## Level 7's catwalks: back and front only, two lanes (the team's page): a front railing at depth 90 nobody walks
+## through; the back, with its tanks and pick-ups, stays open.
+func test_level_7s_catwalks_are_two_lanes_deep() -> void:
+	var l = Level.new(Level.load_data("res://levels/level7.json"), {}, 1)
+	for fi in [1, 2]:
+		l._go_to(fi, 400.0)
+		for i in 90:
+			l.step({"mz": 1.0})
+		check(l.hero.z < 90.0, "floor %d: pressing forward, he stops at the railing (z %.0f)" % [fi, l.hero.z])
+		for i in 120:
+			l.step({"mz": -1.0})
+		check(l.hero.z < 5.0, "floor %d: the back is open (z %.0f)" % [fi, l.hero.z])
+
+
+func test_without_the_railing_he_would_walk_past_ninety() -> void:
+	# the failing direction for the catwalk test: the same push, the railing taken away
+	var l = Level.new(Level.load_data("res://levels/level7.json"), {}, 1)
+	l._go_to(1, 400.0)
+	l.world.objects = l.world.objects.filter(func(o): return o["kind"] != "rail")
+	for i in 90:
+		l.step({"mz": 1.0})
+	check(l.hero.z > 100.0, "no railing: he walks on toward the front (z %.0f)" % l.hero.z)

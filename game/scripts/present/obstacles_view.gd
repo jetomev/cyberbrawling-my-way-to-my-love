@@ -267,6 +267,20 @@ func _draw_object(n: Node2D, o: Dictionary) -> void:
 			n.draw_circle(tip, 6.0, Color(0.8, 0.95, 1.0))
 		n.draw_circle(Vector2(cx, hang), 12.0, Color(0.95, 0.85, 0.4))
 		return
+	if o["kind"] == "rail":  # a catwalk's front railing (level 7's two lanes): posts and two bars along the walkway's
+		# edge, see-through, in front of whoever's on the catwalk
+		var foot: float = far + 12.0
+		var steel := Color(0.62, 0.64, 0.68)
+		var px: float = o["x0"]
+		while px <= o["x1"]:
+			n.draw_line(Vector2(px, foot), Vector2(px, foot - 112.0), EDGE, 9.0)
+			n.draw_line(Vector2(px, foot), Vector2(px, foot - 112.0), steel, 5.0)
+			px += 160.0
+		for h in [56.0, 110.0]:
+			n.draw_line(Vector2(o["x0"], foot - h), Vector2(o["x1"], foot - h), EDGE, 9.0)
+			n.draw_line(Vector2(o["x0"], foot - h), Vector2(o["x1"], foot - h), steel, 5.0)
+		n.draw_rect(Rect2(o["x0"], foot, w, near - foot), Color(0.12, 0.12, 0.15, 0.85))  # the drop beyond it
+		return
 	if o["broken"] and o["kind"] != "crate":  # an opened gate or door: only its posts are left
 		n.draw_rect(Rect2(o["x0"] - 6, near - 240, 10, 240), base.darkened(0.3))
 		n.draw_rect(Rect2(o["x1"] - 4, far - 240, 10, 240), base.darkened(0.3))
