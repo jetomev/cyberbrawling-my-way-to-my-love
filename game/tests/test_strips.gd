@@ -119,8 +119,8 @@ func test_level_seven_is_laid_out_as_its_page() -> void:
 			for e in w["enemies"]:
 				count += 1
 				kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
-	eq(count, 13, "13 enemies (the page's 3 + 2 + 1 + 3 + 0 + 5, less wave B's Dancer: the checkers' trip-wire tripped)")
-	eq(kinds, {"wrench_mechanic": 8, "neon_dancer": 2, "enforcer": 2, "bruiser": 1}, "8 Mechanics, 2 Dancers, 2 Enforcers, 1 Bruiser")
+	eq(count, 12, "12 enemies (the page's 3 + 2 + 1 + 3 + 0 + 5, less wave B's Dancer: the checkers' trip-wire tripped; less screen 6's wrench lad from behind: Pippin and Boromir, 11-12)")
+	eq(kinds, {"wrench_mechanic": 7, "neon_dancer": 2, "enforcer": 2, "bruiser": 1}, "7 Mechanics, 2 Dancers, 2 Enforcers, 1 Bruiser")
 	var wave_b: Array = d["floors"][3]["waves"][1]["enemies"]
 	check(wave_b.size() == 1 and wave_b[0]["kind"] == "enforcer", "screen 6's wave B: the Enforcer comes alone")
 	var food := []
