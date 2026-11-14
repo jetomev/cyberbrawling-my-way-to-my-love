@@ -1,6 +1,6 @@
 extends "res://tests/test_case.gd"
-## Level 10, the Tower Top, to its agreed page (the team's, 11-11): 6 placed; the first-aid kit dropped by whichever of
-## screen 2's last pair falls last; the Godfather's coat takes whatever the hero holds after round 1 (fists and feet
+## Level 10, the Tower Top, to its agreed page (the team's, 11-11): 6 placed; no first-aid kit on the roof (Boromir's
+## step, 11-13; the kit-by-the-last-to-fall rule stays in the game); the Godfather's coat takes whatever the hero holds after round 1 (fists and feet
 ## from there, nothing to pick up); a lost round 1 hands the Lovelight back; the Lovelight never wears out.
 
 const Level := preload("res://scripts/sim/level.gd")
@@ -27,7 +27,7 @@ func test_level_ten_is_laid_out_as_its_page() -> void:
 			for e in w["enemies"]:
 				kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
 	eq(kinds, {"lookout": 1, "enforcer": 3, "grabber": 2}, "6 placed: the Whistler, 3 Enforcers, 2 Maulers")
-	eq(d["floors"][0]["waves"][2].get("kit_when_down", ""), "first_aid", "the kit after the last pair")
+	check(not d["floors"][0]["waves"][2].has("kit_when_down"), "no kit on the roof (Boromir's step, 11-13: the robot ate it every run)")
 	eq(d["hints"]["gf_kick"], "Fists now. Punch into his kicks!", "round 2's hint, word for word")
 	eq(d["boss"]["kind"], "godfather", "the Godfather's end")
 
@@ -74,7 +74,10 @@ func clear_through(l, x: float, upto: int, ticks := 60) -> void:
 
 
 func test_the_kit_drops_by_the_last_to_fall_once_both_are_down() -> void:
-	var l = Level.new(Level.load_data("res://levels/level10.json"), {}, 1)
+	# the roof lost its kit (Boromir, 11-13); the rule itself stays in the game, so it's checked here on a copy that has it
+	var d: Dictionary = Level.load_data("res://levels/level10.json")
+	d["floors"][0]["waves"][2]["kit_when_down"] = "first_aid"
+	var l = Level.new(d, {}, 1)
 	clear_through(l, 900.0, 1)  # screen 1's wave, down
 	clear_through(l, 2700.0, 2)  # screen 2's lone Mauler, down; the last pair comes in
 	var pair: Array = l.enemies.filter(func(e): return e["wave"] == 2)
@@ -108,7 +111,7 @@ func test_level_ten_goons_drop_no_food() -> void:
 	var food: Array = roof_food_after_all_down(true)
 	eq(food.count("takeaway"), 0, "no takeaway from the Whistler, the Glow Punks or the Maulers")
 	eq(food.count("soda"), 1, "the vending machine's soda still lies there")
-	eq(food.count("first_aid"), 1, "the kit still drops by the last of the pair")
+	eq(food.count("first_aid"), 0, "no kit on the roof any more (Boromir's step, 11-13)")
 
 
 func test_the_same_goons_drop_food_where_a_level_allows_it() -> void:
