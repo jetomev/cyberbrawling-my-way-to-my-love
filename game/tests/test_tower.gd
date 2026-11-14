@@ -76,3 +76,39 @@ func test_the_hard_snick_never_throws_at_a_hero_on_a_ladder() -> void:
 	for i in 200:
 		threw = threw or l._hard_think(e, {}).get("hurl", false)
 	check(threw, "on the street, out of her reach: she throws")  # (the failing direction)
+
+
+## Pippin and Boromir, 11-12 (passed on 11-13): screen 5's first-aid kit lies where he walks in, out of its cabinet, and
+## the hard Enforcer holds back till it's taken (or he's hit); no 5-second limit as on level 7, only a minute's safety net.
+func screen_five_with_the_enforcer_in():
+	var l = tower()
+	l._go_to(2, 950.0)
+	for i in 30:
+		l.step({})
+	return l
+
+
+func the_enforcer(l) -> Dictionary:
+	return l.enemies.filter(func(e): return e["kind"] == "enforcer" and e["wave"] == 0)[0]
+
+
+func test_screen_five_s_kit_lies_at_the_entrance() -> void:
+	var d: Dictionary = Level.load_data("res://levels/level9.json")
+	var f: Dictionary = d["floors"][2]
+	check(f["items"].any(func(it): return it[0] == "first_aid" and it[1] < 400.0), "the kit, loose, where he comes up the stairs")
+	check(not f.has("opens"), "no cabinet to wait for")
+	var cab: Array = f["obstacles"].filter(func(o): return o.size() > 8 and o[8] == "first-aid cabinet")
+	check(cab.size() == 1 and cab[0].size() == 9, "the cabinet stands empty: one kit, not two")
+	eq(f["waves"][0]["enemies"][0].get("waits_for", ""), "first_aid", "the hard Enforcer waits for it")
+
+
+func test_the_enforcer_holds_back_while_the_kit_lies_there_and_comes_once_it_s_taken() -> void:
+	var l = screen_five_with_the_enforcer_in()
+	var e: Dictionary = the_enforcer(l)
+	for i in 400:  # past level 7's five seconds
+		l.step({})
+	check(e.has("waits_for"), "kit still there after 7 s: he's still holding back")
+	l.world.items = l.world.items.filter(func(it): return it["kind"] != "first_aid")  # taken
+	l.step({})
+	check(not e.has("waits_for"), "kit taken: he comes")
+	eq(e["brain"].dormant_until_within, 0.0, "awake")
