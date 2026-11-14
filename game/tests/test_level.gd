@@ -889,3 +889,16 @@ func test_level_8s_vase_lets_a_rubber_duck_squeak_off() -> void:
 func test_level_9s_whistles_come_8_seconds_apart() -> void:
 	eq(Level.new(Level.load_data("res://levels/level9.json"), {}, 1).whistle_every(), 480, "level 9: 8 seconds")
 	eq(Level.new(Level.load_data("res://levels/level6.json"), {}, 1).whistle_every(), 360, "level 6: still 6")
+
+
+## Pippin and Boromir, 11-12 (passed on 11-13): level 7's last screen loses the wrench lad who came in from behind.
+func test_level_7s_last_screen_has_nobody_from_behind() -> void:
+	var d: Dictionary = Level.load_data("res://levels/level7.json")
+	var n := 0
+	for f in d["floors"]:
+		for w in f.get("waves", []):
+			n += w["enemies"].size()
+	eq(n, 12, "12 placed, not 13")
+	for w in d["floors"][3]["waves"]:
+		for e in w["enemies"]:
+			check(e.get("from", "right") != "left", "screen 6: no %s from the left" % e["kind"])
