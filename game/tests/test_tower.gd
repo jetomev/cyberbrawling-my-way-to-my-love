@@ -21,7 +21,9 @@ func test_level_nine_is_laid_out_as_its_page() -> void:
 				all_hard = all_hard and e.get("hard", false)
 	eq(kinds, {"doorman": 3, "bruiser": 2, "lookout": 1, "snick": 3, "neon_dancer": 5, "wrench_mechanic": 1, "grabber": 2,
 		"enforcer": 3}, "20 placed: the page's 22 less both trip-wires' cuts (screen 6's Bruiser, screen 3's Snick)")
-	check(not all_hard, "all but one his hard version: screen 1's Doorman is plain (Pippin's call, 11-12)")
+	check(not all_hard, "all but two his hard version: screen 1's Doorman and screen 5's Enforcer are plain (Pippin's calls, 11-12)")
+	var s5: Dictionary = d["floors"][2]["waves"][0]["enemies"][0]
+	check(s5["kind"] == "enforcer" and not s5.get("hard", false), "screen 5's Enforcer: the plain one (their fallback, the robot still stuck)")
 	var first: Dictionary = d["floors"][0]["waves"][0]["enemies"][0]
 	check(first["kind"] == "doorman" and not first.get("hard", false), "the first Doorman met is a plain one")
 	check(d["floors"][0]["items"].any(func(it): return it[0] == "soda" and it[1] < 900.0), "the soda before him, where he walks in")
@@ -99,7 +101,7 @@ func test_screen_five_s_kit_lies_at_the_entrance() -> void:
 	check(not f.has("opens"), "no cabinet to wait for")
 	var cab: Array = f["obstacles"].filter(func(o): return o.size() > 8 and o[8] == "first-aid cabinet")
 	check(cab.size() == 1 and cab[0].size() == 9, "the cabinet stands empty: one kit, not two")
-	eq(f["waves"][0]["enemies"][0].get("waits_for", ""), "first_aid", "the hard Enforcer waits for it")
+	eq(f["waves"][0]["enemies"][0].get("waits_for", ""), "first_aid", "screen 5's Enforcer waits for it")
 
 
 func test_the_enforcer_holds_back_while_the_kit_lies_there_and_comes_once_it_s_taken() -> void:
