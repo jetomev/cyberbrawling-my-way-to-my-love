@@ -19,14 +19,14 @@ func test_level_nine_is_laid_out_as_its_page() -> void:
 			for e in w["enemies"]:
 				kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
 				all_hard = all_hard and e.get("hard", false)
-	eq(kinds, {"doorman": 3, "bruiser": 2, "lookout": 1, "snick": 3, "neon_dancer": 5, "wrench_mechanic": 1, "grabber": 2,
-		"enforcer": 3}, "20 placed: the page's 22 less both trip-wires' cuts (screen 6's Bruiser, screen 3's Snick)")
-	check(not all_hard, "all but two his hard version: screen 1's Doorman and screen 5's Enforcer are plain (Pippin's calls, 11-12)")
+	eq(kinds, {"doorman": 3, "bruiser": 2, "lookout": 1, "snick": 2, "neon_dancer": 4, "wrench_mechanic": 1, "grabber": 2,
+		"enforcer": 3}, "18 placed: the page's 22 less both trip-wires' cuts (screen 6's Bruiser, screen 3's Snick) and the 11-22 rerun's two (one Snick off floor 0 screen 2, one Dancer off floor 1 screen 2)")
+	check(not all_hard, "all but three his hard version: screen 1's Doorman and Bruiser (Boromir's yes, 11-22) and screen 5's Enforcer are plain")
 	var s5: Dictionary = d["floors"][2]["waves"][0]["enemies"][0]
 	check(s5["kind"] == "enforcer" and not s5.get("hard", false), "screen 5's Enforcer: the plain one (their fallback, the robot still stuck)")
 	var first: Dictionary = d["floors"][0]["waves"][0]["enemies"][0]
 	check(first["kind"] == "doorman" and not first.get("hard", false), "the first Doorman met is a plain one")
-	check(d["floors"][0]["items"].any(func(it): return it[0] == "soda" and it[1] < 900.0), "the soda before him, where he walks in")
+	check(d["floors"][0]["items"].any(func(it): return it[0] == "soda" and it[1] > 1900.0 and it[1] < 2400.0), "the soda after the first wave, before the x 2400 fight (Boromir's yes, 11-22)")
 	eq(d["hints"]["shutter"], "Try the new blade!", "the shutter's hint, word for word")
 
 

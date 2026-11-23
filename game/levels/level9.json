@@ -72,7 +72,7 @@
       "items": [
         [
           "soda",
-          450,
+          2000,
           60
         ],
         [
@@ -100,7 +100,7 @@
             },
             {
               "kind": "bruiser",
-              "hard": true,
+              "hard": false,
               "dx": 500,
               "z": 110,
               "after_kind": "doorman",
@@ -158,13 +158,6 @@
               "hard": true,
               "dx": 150,
               "z": 15
-            },
-            {
-              "kind": "snick",
-              "hard": true,
-              "z": 15,
-              "after_down": 1,
-              "from": "right"
             }
           ]
         }
@@ -252,12 +245,6 @@
               "hard": true,
               "dx": 350,
               "z": 60
-            },
-            {
-              "kind": "neon_dancer",
-              "hard": true,
-              "dx": 450,
-              "z": 110
             }
           ]
         },
@@ -340,7 +327,7 @@
             {
               "kind": "enforcer",
               "hard": false,
-              "dx": 400,
+              "dx": 550,
               "z": 80,
               "waits_for": "first_aid",
               "or_ticks": 3600
